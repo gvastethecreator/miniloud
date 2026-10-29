@@ -1,0 +1,15 @@
+/target
+# Third-party plugins that are not installed system-wide, for the bench only (never published).
+/vendor
+/bench/.venv
+/bench/results
+__pycache__/
+/.vscode
+
+# Private notes, history backups and third-party downloads for benchmarks (never published).
+/private
+/.pnpm-store
+/.scratch
+
+# Third-party limiters for the bench (plugin paths on this machine).
+/bench/limiters.local.toml

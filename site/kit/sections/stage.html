@@ -1,0 +1,48 @@
+<section class="stage" id="stage" aria-labelledby="stage-title">
+  <div class="stage__copy">
+    <h1 id="stage-title">{{stage.title}}</h1>
+    {{#if stage.lede}}
+    <p class="lede">{{stage.lede}}</p>
+    {{/if}}
+    <p class="stage__formats">{{{stage.formatsLine}}}</p>
+    <div class="stage__actions">
+      {{#each stage.actions}}
+      <a class="button{{#if primary}} primary{{/if}}{{#if iconSvg}} button--icon{{/if}}" href="{{href}}"{{#if download}} data-ml-download data-other="{{stage.dl.other}}"{{/if}}>{{{iconSvg}}}<span data-ml-download-label>{{label}}</span></a>
+      {{/each}}
+    </div>
+    <p class="ml-os-note" data-ml-os-note hidden></p>
+    {{#if stage.note}}
+    <p class="stage__note">{{stage.note}}</p>
+    {{/if}}
+    <script type="application/json" data-ml-os>{{{stage.dl.notesJson}}}</script>
+  </div>
+
+  <figure class="stage__listen" data-ml-stage>
+    <div class="stage__floor">
+      <canvas class="stage__line" aria-hidden="true"></canvas>
+      <div class="stage__mascot" aria-hidden="true">
+        <div class="stage__shadow"></div>
+        {{{stage.mascotSvg}}}
+      </div>
+    </div>
+    <figcaption class="stage__chip">
+      <button class="ml-play" type="button" data-ml-play data-playing="false">
+        <svg class="ml-play__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="ml-play__tri" d="M8 5.5v13l10.5-6.5z"/><path class="ml-play__bars" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>
+        <span class="ml-play__text" data-ml-play-text data-play="{{stage.play}}" data-pause="Pause">{{stage.play}}</span>
+      </button>
+      <span class="stage__track"><b data-ml-title>{{stage.trackTitle}}</b> <span class="stage__by">by {{stage.trackArtist}}</span></span>
+      <span class="stage__gr"><b class="num" data-ml-reduction>0.0</b> dB reduction</span>
+    </figcaption>
+  </figure>
+
+  {{#if stage.hasFigures}}
+  <ul class="stage__figures" aria-label="Measured results">
+    {{#each stage.figures}}
+    <li class="figure">
+      <p class="figure__value"><b class="num">{{value}}</b><span class="figure__unit">{{unit}}</span></p>
+      <p class="figure__label">{{label}}{{extra}}</p>
+    </li>
+    {{/each}}
+  </ul>
+  {{/if}}
+</section>

@@ -1,0 +1,48 @@
+/* Closing: one big statement and one real action. */
+
+.closing {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 28px 0 0;
+}
+
+.closing__inner {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 28px;
+  padding: 40px 0 28px;
+  border-top: 1px solid rgb(201 201 201 / 0.22);
+}
+
+.closing__text {
+  margin: 0;
+  --type-measure-max: 22ch;
+  max-width: var(--type-measure, var(--type-measure-max));
+  color: var(--ink);
+  font: 650 clamp(1.7rem, 3.4vw, 2.7rem) / 1.15 var(--display);
+  letter-spacing: -0.02em;
+}
+
+.closing__cta {
+  flex: none;
+}
+
+@media (max-width: 840px) {
+  .closing__inner {
+    padding: 32px 0 24px;
+  }
+}
+
+@media (max-width: 640px) {
+  .closing__text {
+    --type-measure-max: none;
+    max-width: var(--type-measure, none);
+  }
+
+  .closing__cta .button {
+    min-height: 48px;
+    width: 100%;
+  }
+}

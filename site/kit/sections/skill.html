@@ -1,0 +1,55 @@
+<section class="skill" id="skill" aria-labelledby="skill-title">
+  <header class="section-head">
+    {{#if skill.kicker}}
+    <p class="kicker">{{skill.kicker}}</p>
+    {{/if}}
+    <h2 id="skill-title">{{{skill.titleHtml}}}</h2>
+    {{#if skill.lede}}
+    <p class="lede">{{skill.lede}}</p>
+    {{/if}}
+  </header>
+  <div class="skill-layout">
+    <div class="skill-card surface">
+      {{#if skill.trigger}}
+      <p class="skill-trigger">
+        <span class="skill-trigger__label">Trigger</span>
+        <span class="skill-trigger__chip">{{skill.trigger}}</span>
+      </p>
+      {{/if}}
+      <div class="command-slab command-slab--tight">
+        <code>{{{skill.commandHtml}}}</code>
+        <button class="button" type="button" data-copy="{{skill.command}}">
+          <span data-copy-label>Copy</span>
+        </button>
+      </div>
+      {{#if skill.hostTabs}}
+      <ul class="skill-hosts" aria-label="Agent hosts">
+        {{#each skill.hostTabs}}
+        <li>
+          <strong>{{label}}</strong>
+          <code>{{path}}</code>
+        </li>
+        {{/each}}
+      </ul>
+      {{/if}}
+    </div>
+    {{#if skill.hasUses}}
+    <ul class="skill-uses" aria-label="When to use it">
+      {{#each skill.uses}}
+      <li>
+        {{#if title}}
+        <strong>{{title}}</strong>
+        {{/if}}
+        <p>{{body}}</p>
+      </li>
+      {{/each}}
+    </ul>
+    {{/if}}
+  </div>
+  {{#if skill.hint}}
+  <p class="install-hint">{{skill.hint}}</p>
+  {{/if}}
+  {{#if skill.source}}
+  <p class="section-source">From <a href="{{skill.source.href}}">{{skill.source.label}}</a></p>
+  {{/if}}
+</section>

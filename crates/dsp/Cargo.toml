@@ -1,0 +1,9 @@
+[package]
+name = "miniloud-dsp"
+version = "0.1.0"
+edition = "2021"
+publish = false
+license-file = "../../LICENSE.md"
+
+[dev-dependencies]
+fastrand = "2"

@@ -1,0 +1,14 @@
+[package]
+name = "miniloud-vdj"
+version = "0.1.0"
+edition = "2021"
+publish = false
+license-file = "../../LICENSE.md"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+miniloud-core = { path = "../core" }
+miniloud-ui = { path = "../ui" }
+winapi = { version = "0.3", features = ["winuser", "libloaderapi", "windef", "minwindef"] }

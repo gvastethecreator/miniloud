@@ -1,0 +1,22 @@
+<section class="bench" id="bench" aria-labelledby="bench-title">
+  <header class="section-head bench__head">
+    <div>
+      {{#if bench.kicker}}
+      <p class="kicker">{{bench.kicker}}</p>
+      {{/if}}
+      <h2 id="bench-title">{{bench.title}}</h2>
+      {{#if bench.lede}}
+      <p class="lede">{{bench.lede}}</p>
+      {{/if}}
+    </div>
+  </header>
+
+  <div class="bench__chart" data-ml-bench hidden></div>
+
+  <div class="bench__table" tabindex="0" role="region" aria-label="All benchmark numbers">
+    {{{bench.tableHtml}}}
+  </div>
+  <p class="bench__note">{{bench.note}} {{bench.terms}}</p>
+  <p class="bench__method"><a class="text-link" href="{{bench.method.href}}">{{bench.method.label}} →</a></p>
+  <script type="application/json" data-ml-bench-data>{{{bench.chartJson}}}</script>
+</section>

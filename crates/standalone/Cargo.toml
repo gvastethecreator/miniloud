@@ -1,0 +1,15 @@
+[package]
+name = "miniloud-standalone"
+version = "0.1.0"
+edition = "2021"
+publish = false
+license-file = "../../LICENSE.md"
+
+[dependencies]
+cpal = "0.18"
+miniloud-batch = { path = "../batch" }
+miniloud-core = { path = "../core" }
+miniloud-dsp = { path = "../dsp" }
+miniloud-ui = { path = "../ui", features = ["default-fonts"] }
+rfd = "0.17.2"
+rtrb = "0.4"

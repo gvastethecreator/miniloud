@@ -1,0 +1,11 @@
+packages:
+  - .
+
+allowBuilds:
+  '@vgpu/adapter-node': false
+  esbuild: true
+  webgpu: false
+  workerd: true
+
+minimumReleaseAgeExclude:
+  - wrangler@4.147.0

@@ -1,0 +1,940 @@
+/* Formats: neutral badges (no third-party logos), then one desktop window per way to run MINILOUD. */
+
+.formats {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ml-section-gap);
+}
+
+.formats__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px 40px;
+}
+
+.formats .section-head h2 {
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+
+.formats .lede {
+  color: var(--ml-secondary);
+}
+
+.formats__badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-width: 560px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 32px;
+  padding: 0 12px 0 10px;
+  border: 1px solid var(--ml-edge);
+  border-radius: 999px;
+  color: var(--ml-text);
+  font-size: 0.84rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.badge svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: var(--ml-secondary);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.badge .badge-logo {
+  width: 13px;
+  height: 13px;
+  fill: currentColor;
+  stroke: none;
+  color: var(--ml-text);
+}
+
+.badge__note {
+  color: var(--ml-aux);
+  font-weight: 400;
+}
+
+/* Four windows, one chrome. Desktop: three across, the terminal full width under them. */
+.formats__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(12px, 1.6vw, 18px);
+  min-height: 0;
+}
+
+.ml-win--term {
+  grid-column: 1 / -1;
+}
+
+.ml-win {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid #262626;
+  border-radius: 8px;
+  background: #0b0b0b;
+  box-shadow: 0 14px 34px rgb(0 0 0 / 0.42);
+}
+
+/* Title bar: icon and title on the left, Windows 11 controls on the right. */
+.ml-win__bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  flex: none;
+  padding-left: 11px;
+  background: #1c1c1c;
+  color: #d4d4d4;
+  font: 400 0.76rem/1 "Segoe UI Variable Text", "Segoe UI", var(--text);
+  user-select: none;
+}
+
+.ml-win__icon {
+  flex: none;
+  width: 16px;
+  height: 14px;
+  object-fit: contain;
+}
+
+.ml-win__icon--line {
+  fill: none;
+  stroke: #d4d4d4;
+  stroke-width: 1.3;
+}
+
+.ml-win__icon--ps {
+  fill: none;
+  stroke: #6cb6ff;
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ml-win__title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ml-win__controls {
+  display: flex;
+  align-self: stretch;
+  margin-left: auto;
+}
+
+.ml-win__controls svg {
+  width: 40px;
+  height: 100%;
+  padding: 10px 13px;
+  fill: none;
+  stroke: #cfcfcf;
+  stroke-width: 1.1;
+  stroke-linecap: round;
+}
+
+/* Window content: one height per row, so neighbours line up. */
+.ml-win__body {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: 1;
+  min-height: 0;
+  height: clamp(168px, 24svh, 250px);
+  overflow: hidden;
+  background: #080808;
+}
+
+.ml-win__body--plugin .ml-plugin__svg {
+  width: auto;
+  height: 100%;
+  max-width: 100%;
+  pointer-events: none;
+}
+
+.ml-win__body--plugin:focus-visible {
+  outline-offset: -3px;
+}
+
+.ml-win__body--vdj {
+  background: #000;
+}
+
+/* Caption: a quiet footer strip inside the window. */
+.ml-win__foot {
+  flex: none;
+  padding: 9px 12px 10px;
+  border-top: 1px solid #1d1d1d;
+  background: #0e0e0e;
+  color: var(--ml-aux);
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+.ml-win__foot b {
+  color: var(--ml-text);
+  font-weight: 600;
+}
+
+.ml-win__foot .text-link {
+  font-size: inherit;
+}
+
+/* VirtualDJ docked skin (crates/vdj/skin): the skin's own sprite, with live meter and drive. */
+.ml-vdj__svg {
+  display: block;
+  overflow: hidden;
+  width: 100%;
+  height: 100%;
+  font-family: "Segoe UI", Inter, var(--text);
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: pan-y;
+}
+
+.ml-vdj__on,
+.ml-vdj__hover {
+  opacity: 0;
+}
+
+.ml-vdj.is-on .ml-vdj__on,
+.ml-vdj__arrow:hover .ml-vdj__hover {
+  opacity: 1;
+}
+
+.ml-vdj__slider .ml-hit {
+  cursor: ew-resize;
+}
+
+/* Windows app: the batch screen (crates/standalone batch UI), drawn in HTML, mid-run. */
+.ml-batch {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  height: auto;
+  min-height: clamp(168px, 24svh, 250px);
+  padding: 10px 12px 10px;
+  background: #121212;
+  color: #adadad;
+  font: 400 0.64rem/1.35 "Segoe UI Variable Text", "Segoe UI", var(--text);
+  place-items: stretch;
+}
+
+.ml-batch__line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.ml-batch__path {
+  overflow: hidden;
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: #1c1c1c;
+  color: #e5e5e5;
+  text-overflow: ellipsis;
+}
+
+.ml-batch__select {
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: #3a3a3a;
+  color: #e5e5e5;
+}
+
+.ml-batch__select::after {
+  content: " ▾";
+}
+
+.ml-batch__aux {
+  overflow: hidden;
+  color: #808080;
+  text-overflow: ellipsis;
+}
+
+.ml-batch__check {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  color: #e5e5e5;
+}
+
+.ml-batch__check i {
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  background: #cccccc;
+}
+
+.ml-batch__list {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  max-height: calc(5 * 19px);
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid #242424;
+  border-radius: 4px;
+  background: #0d0d0d;
+  list-style: none;
+}
+
+.ml-batch__file {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  height: 19px;
+  padding: 0 8px;
+  border-bottom: 1px solid #181818;
+}
+
+.ml-batch__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: #d9d9d9;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ml-batch__status {
+  display: inline-flex;
+  flex: none;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 5px;
+  width: 13.5em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-feature-settings: "tnum" 1;
+  white-space: nowrap;
+}
+
+.ml-batch__file.is-waiting .ml-batch__name,
+.ml-batch__file.is-waiting .ml-batch__status,
+.ml-batch__file.is-skipped .ml-batch__name,
+.ml-batch__file.is-skipped .ml-batch__status {
+  color: #6b6b6b;
+}
+
+.ml-batch__file.is-working {
+  background: #17110b;
+}
+
+.ml-batch__file.is-working .ml-batch__status {
+  color: #ffb057;
+}
+
+.ml-batch__file.is-done .ml-batch__status {
+  color: #d9d9d9;
+}
+
+.ml-batch__bar {
+  position: relative;
+  width: 44px;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: #2a2a2a;
+}
+
+.ml-batch__bar i,
+.ml-batch__overall i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: inherit;
+  background: #ff8a1f;
+}
+
+.ml-batch__ok {
+  width: 9px;
+  height: 5px;
+  margin-top: -3px;
+  border-bottom: 1.5px solid var(--ml-green);
+  border-left: 1.5px solid var(--ml-green);
+  transform: rotate(-45deg);
+}
+
+.ml-batch__bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: auto;
+  white-space: nowrap;
+}
+
+.ml-batch__overall {
+  position: relative;
+  display: block;
+  flex: none;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: #2a2a2a;
+}
+
+.ml-batch__count {
+  color: #e5e5e5;
+  font-feature-settings: "tnum" 1;
+}
+
+.ml-batch__btn {
+  padding: 1px 7px;
+  border-radius: 3px;
+  background: #3a3a3a;
+  color: #e5e5e5;
+}
+
+/* The views: the app's mode switch and source buttons pick Folder, CDJ USB or Convert. */
+.ml-batch__modes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.ml-batch__seg,
+.ml-batch__sources {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.ml-batch__tab,
+.ml-batch__src {
+  padding: 2px 7px;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: #adadad;
+  font: inherit;
+  cursor: pointer;
+}
+
+.ml-batch__src {
+  background: #2c2c2c;
+}
+
+.ml-batch__tab:hover,
+.ml-batch__src:hover {
+  color: #e5e5e5;
+}
+
+.ml-batch__tab[aria-pressed="true"],
+.ml-batch__src[aria-pressed="true"] {
+  background: #4a4a4a;
+  color: #ffffff;
+}
+
+.ml-batch__tab:focus-visible,
+.ml-batch__src:focus-visible {
+  outline: 1.5px solid #ff8a1f;
+  outline-offset: 1px;
+}
+
+.ml-batch[data-view="convert"] .ml-batch__sources {
+  visibility: hidden;
+}
+
+.ml-batch__view {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+}
+
+.ml-batch__view[hidden] {
+  display: none;
+}
+
+.ml-batch__time {
+  margin-left: auto;
+}
+
+.ml-batch__wavehead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.ml-batch__wavehead .ml-batch__path {
+  padding: 0;
+  background: none;
+  color: #adadad;
+}
+
+.ml-batch__share {
+  flex: none;
+  color: #ff8a1f;
+  font-feature-settings: "tnum" 1;
+}
+
+.ml-batch__wave {
+  position: relative;
+  flex: none;
+  height: 38px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: #1c1c1c;
+}
+
+.ml-batch__wave svg {
+  position: absolute;
+  inset: 3px 0;
+  width: 100%;
+  height: calc(100% - 6px);
+}
+
+.ml-batch__wave path {
+  fill: none;
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.ml-batch__wave-rest {
+  stroke: #808080;
+}
+
+.ml-batch__wave-done {
+  stroke: #ff8a1f;
+}
+
+.ml-batch__cursor {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1.5px;
+  margin-left: -0.75px;
+  background: #e5e5e5;
+}
+
+.ml-batch__clock {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  padding: 0 4px;
+  border-radius: 2px;
+  background: rgb(0 0 0 / 88%);
+  color: #e5e5e5;
+  font-size: 0.92em;
+  font-feature-settings: "tnum" 1;
+}
+
+.ml-batch__note {
+  color: #ff8a1f;
+}
+
+.ml-batch__fine {
+  color: #808080;
+  white-space: normal;
+}
+
+.ml-batch__radio {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #e5e5e5;
+}
+
+.ml-batch__radio i {
+  width: 9px;
+  height: 9px;
+  border: 1.5px solid #cccccc;
+  border-radius: 50%;
+}
+
+.ml-batch__radio.is-on i {
+  background: radial-gradient(circle, #cccccc 0 2px, transparent 2.5px);
+}
+
+.ml-batch__list--setup {
+  max-height: calc(5 * 19px);
+}
+
+.ml-batch__file.is-setup .ml-batch__status {
+  color: #808080;
+}
+
+/* The terminal (Campbell colors) inside the shared window. */
+.ml-wt__screen {
+  display: block;
+  flex: none;
+  place-items: normal;
+  height: clamp(190px, 25svh, 270px);
+  padding: 10px 16px 18px;
+  overflow: auto;
+  scroll-padding-bottom: 18px;
+  background: #0c0c0c;
+  color: #cccccc;
+  font: 400 0.78rem/1.6 "Cascadia Mono", "Cascadia Code", var(--mono);
+  scrollbar-width: thin;
+  scrollbar-color: #3a3a3a transparent;
+}
+
+.ml-wt__screen:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+.ml-wt__cmd {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: 0.6ch;
+  min-height: 1.6em;
+  padding-right: 34px;
+  color: #f2f2f2;
+  white-space: pre;
+}
+
+.ml-wt__cmd code {
+  font: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.ml-wt__prompt {
+  color: #cccccc;
+}
+
+.ml-wt__out {
+  margin: 0 0 0.8em;
+  color: #cccccc;
+  font: inherit;
+  white-space: pre;
+}
+
+.ml-wt__out code {
+  font: inherit;
+}
+
+.ml-wt__line {
+  display: block;
+  min-height: 1.6em;
+}
+
+.ml-wt__copy {
+  position: absolute;
+  top: -3px;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: #0c0c0c;
+  color: #8a8a8a;
+  cursor: pointer;
+  opacity: 0;
+}
+
+.ml-wt__cmd:hover .ml-wt__copy,
+.ml-wt__copy:focus-visible,
+.ml-wt__copy.is-copied {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .ml-wt__copy {
+    opacity: 1;
+  }
+}
+
+.ml-wt__copy:hover,
+.ml-wt__copy:focus-visible {
+  border-color: #3a3a3a;
+  color: #ffffff;
+}
+
+.ml-wt__copy svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ml-wt__ok,
+.ml-wt__copy.is-copied svg:first-child {
+  display: none;
+}
+
+.ml-wt__copy.is-copied .ml-wt__ok {
+  display: block;
+  color: var(--ml-green);
+}
+
+.ml-wt__cursor {
+  display: inline-block;
+  width: 0.6em;
+  height: 1.15em;
+  margin-left: 0.1ch;
+  background: #cccccc;
+  vertical-align: -0.2em;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ml-wt__cursor {
+    animation: ml-blink 1.05s steps(1) infinite;
+  }
+}
+
+@keyframes ml-blink {
+  50% { opacity: 0; }
+}
+
+/* While the session plays: hidden steps, the command being typed, lines arriving. */
+[data-ml-term].is-playing .ml-wt__step.is-pending,
+[data-ml-term].is-playing .ml-wt__idle.is-pending,
+[data-ml-term].is-playing .ml-wt__out .is-pending {
+  display: none;
+}
+
+.ml-wt__cmd.is-typing code::after {
+  content: "";
+  display: inline-block;
+  width: 0.6em;
+  height: 1.15em;
+  margin-left: 0.1ch;
+  background: #cccccc;
+  vertical-align: -0.2em;
+}
+
+.t-dim {
+  color: #767676;
+}
+
+.t-bold {
+  color: var(--ml-text);
+  font-weight: 600;
+}
+
+.t-green {
+  color: var(--ml-green);
+}
+
+.t-yellow {
+  color: var(--ml-yellow);
+}
+
+.t-red {
+  color: var(--ml-red);
+}
+
+@media (max-width: 1080px) and (min-width: 841px) {
+  .formats__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ml-win--app {
+    grid-row: span 1;
+  }
+
+  .ml-win--term {
+    grid-column: auto;
+  }
+
+  .ml-wt__screen {
+    height: clamp(168px, 24svh, 250px);
+    font-size: 0.7rem;
+  }
+}
+
+@media (max-width: 840px) {
+  .formats__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ml-win__body {
+    height: auto;
+  }
+
+  .ml-win__body--plugin .ml-plugin__svg,
+  .ml-win__body--vdj .ml-vdj__svg {
+    width: 100%;
+    height: auto;
+  }
+
+  .ml-batch {
+    font-size: 0.66rem;
+  }
+
+  .ml-wt__screen {
+    height: 260px;
+    font-size: 0.68rem;
+  }
+
+  .ml-win__controls svg {
+    width: 34px;
+    padding: 10px 10px;
+  }
+}
+
+/* Tablets in portrait: the plugin and the terminal full width, VirtualDJ and the app side by side. */
+@media (min-width: 600px) and (max-width: 840px) {
+  .formats__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ml-win--plugin,
+  .ml-win--term {
+    grid-column: 1 / -1;
+  }
+
+  .ml-win--vdj .ml-win__body {
+    height: 214px;
+    padding: 0;
+  }
+
+  .ml-win--app .ml-batch {
+    min-height: 214px;
+  }
+
+  .ml-win__body--vdj .ml-vdj__svg {
+    width: auto;
+    height: 100%;
+    max-width: 100%;
+  }
+
+  .ml-batch__bottom .ml-batch__aux {
+    display: none;
+  }
+}
+
+/* VirtualDJ: the window body is exactly the skin's shape (no black bands); when the row is taller,
+   the caption strip takes the extra height. */
+.ml-win--vdj .ml-win__body {
+  flex: none;
+  height: auto;
+  aspect-ratio: 320 / 184;
+}
+
+.ml-win--vdj .ml-win__foot {
+  flex: 1;
+}
+
+.ml-win--vdj .ml-vdj__svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* Phones and small tablets: in Formats the plugin window shows its top part (logo, loudness,
+   faders, meters), large enough to read; the full window is in Listen. */
+@media (max-width: 767px) {
+  .ml-win__body--plugin {
+    display: block;
+    height: auto;
+    aspect-ratio: 700 / 340;
+  }
+
+  .ml-win__body--plugin .ml-plugin__svg {
+    width: 100%;
+    height: auto;
+    max-width: none;
+  }
+}
+
+/* A skipped row's reason is cut at the end, never at the start. */
+.ml-batch__file.is-skipped .ml-batch__status {
+  display: block;
+  text-align: right;
+}
+
+/* Focus on one window: the others go grey, soft and dim; the chosen one comes forward slowly. */
+.ml-win {
+  transition:
+    transform 640ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 640ms cubic-bezier(0.16, 1, 0.3, 1),
+    filter 420ms ease-out,
+    opacity 420ms ease-out;
+}
+
+.ml-win__bar {
+  transition: background-color 420ms ease-out, color 420ms ease-out;
+}
+
+.formats__grid.has-focus .ml-win:not(.is-focus) {
+  opacity: 0.55;
+  filter: grayscale(1) blur(2px);
+}
+
+.formats__grid.has-focus .ml-win.is-focus {
+  position: relative;
+  z-index: 2;
+  transform: scale(1.02);
+  box-shadow: 0 28px 70px rgb(0 0 0 / 0.7), 0 0 0 1px #3a3a3a;
+}
+
+.formats__grid.has-focus .ml-win.is-focus .ml-win__bar {
+  background: #262626;
+  color: #ffffff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ml-win,
+  .ml-win__bar {
+    transition: none;
+  }
+
+  .formats__grid.has-focus .ml-win:not(.is-focus) {
+    filter: none;
+  }
+
+  .formats__grid.has-focus .ml-win.is-focus {
+    transform: none;
+  }
+}
+
+/* A window as wide as the column lifts instead of growing, so it stays inside the column. */
+.formats__grid.has-focus .ml-win--term.is-focus {
+  transform: translateY(-4px);
+}
+
+@media (max-width: 1080px) and (min-width: 841px) {
+  .formats__grid.has-focus .ml-win--term.is-focus {
+    transform: scale(1.02);
+  }
+}
+
+@media (max-width: 599px) {
+  .formats__grid.has-focus .ml-win.is-focus {
+    transform: translateY(-4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .formats__grid.has-focus .ml-win--term.is-focus,
+  .formats__grid.has-focus .ml-win.is-focus {
+    transform: none;
+  }
+}

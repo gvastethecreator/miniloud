@@ -1,0 +1,177 @@
+/* Install: eyebrow, title and short text; the installer; two lists that share one row grid (the
+   separate downloads and where each file goes); the license line. The kit footer follows. */
+
+.install {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ml-section-gap);
+}
+
+.install .section-head h2 {
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+
+.install .lede {
+  color: var(--ml-secondary);
+}
+
+.install__cta {
+  gap: 10px;
+  padding: 0 22px;
+}
+
+.install__lists {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: 20px clamp(24px, 4vw, 64px);
+  align-items: start;
+}
+
+.install__subhead {
+  margin: 0 0 8px;
+  color: var(--ml-aux);
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+/* Both lists: the same rows, so their lines meet across the page. */
+.install__rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--ml-sep);
+}
+
+.install__rows li,
+.install__assets a {
+  display: grid;
+  grid-template-columns: minmax(0, 13em) minmax(0, 1fr);
+  align-items: center;
+  gap: 4px 14px;
+  min-height: 42px;
+  padding: 0 4px;
+  font-size: 0.88rem;
+  line-height: 1.35;
+}
+
+.install__rows li {
+  border-bottom: 1px solid var(--ml-sep);
+}
+
+.install__assets li {
+  display: block;
+  padding: 0;
+}
+
+.install__assets a {
+  grid-template-columns: minmax(0, 9em) minmax(0, 1fr) 18px;
+  min-height: 41px;
+  margin: 0 -4px;
+  padding: 0 8px;
+  border-radius: 6px;
+  color: var(--ml-text);
+  text-decoration: none;
+}
+
+.install__assets a:hover,
+.install__assets a:focus-visible {
+  background: #131313;
+}
+
+.install__dl {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: var(--ml-aux);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.install__assets a:hover .install__dl,
+.install__assets a:focus-visible .install__dl {
+  stroke: var(--ml-text);
+}
+
+.install__name {
+  color: var(--ml-text);
+  font-weight: 500;
+}
+
+.install__to {
+  color: var(--ml-secondary);
+  font: 0.8rem var(--mono);
+  overflow-wrap: anywhere;
+}
+
+.install__step {
+  padding-block: 8px;
+  color: var(--ml-secondary);
+}
+
+.install__other {
+  padding: 16px 18px;
+  border: 1px solid var(--ml-edge);
+  border-radius: 10px;
+}
+
+.install__other .install__subhead {
+  margin: 0 0 6px;
+  color: var(--ml-text);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.install__other-text {
+  color: var(--ml-secondary);
+  font-size: 0.88rem;
+}
+
+.install__legal {
+  display: grid;
+  gap: 6px;
+  padding-top: 16px;
+  border-top: 1px solid var(--ml-sep);
+  color: var(--ml-secondary);
+  font-size: 0.86rem;
+}
+
+.install__legal b {
+  color: var(--ml-text);
+  font-weight: 600;
+}
+
+.install__marks {
+  color: var(--ml-aux);
+  font-size: 0.78rem;
+}
+
+@media (max-width: 840px) {
+  .install__lists {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .install__rows li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+    padding-block: 9px;
+  }
+
+  .install__assets li {
+    padding-block: 0;
+  }
+
+  .install__step {
+    padding-block: 0;
+  }
+
+  .install__assets a {
+    grid-template-columns: minmax(0, 7em) minmax(0, 1fr) 18px;
+  }
+
+  .install__assets code {
+    font-size: 0.74rem;
+    white-space: nowrap;
+  }
+}

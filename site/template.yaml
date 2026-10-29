@@ -1,0 +1,35 @@
+# MINILOUD presentation: the brand's dark surface, light line work and one sans family
+# (brand/BRAND.md). Color with meaning (the meter colors) lives in kit/sections/miniloud.css.
+schema: gvaste-pages/template/v1
+name: MINILOUD
+extends: default
+
+tokens:
+  color:
+    paper: "#050505"
+    surface: "#101010"
+    ink: "#e5e5e5"
+    muted: "#adadad"
+    accent: "#e5e5e5"
+  typography:
+    display: Inter
+    text: Inter
+    mono: Geist Mono
+    stylesheet: https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap
+    scale: 1
+  layout:
+    maxWidth: 1180
+    headerHeight: 52
+  shape:
+    radius: 10
+    borderWidth: 1
+  motion:
+    enabled: true
+    duration: 180
+
+chrome:
+  header:
+    variant: sticky
+    density: compact
+  shade:
+    variant: mist

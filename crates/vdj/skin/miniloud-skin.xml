@@ -1,0 +1,110 @@
+<Skin name="MINILOUD" version="8" width="320" height="184">
+<Copyright>GVASTE</Copyright>
+
+<!-- Without a grab zone, every empty spot is one (drag cursor). Only the top edge moves a floating panel. -->
+<grabzone>
+	<pos x="0" y="0"/>
+	<size width="320" height="8"/>
+</grabzone>
+
+<button action="effect button 3">
+	<tooltip>Open the full MINILOUD window</tooltip>
+	<pos x="10" y="14"/>
+	<size width="89" height="20"/>
+	<up x="+0" y="+0"/>
+	<over x="+0" y="+400"/>
+	<down x="+0" y="+400"/>
+</button>
+
+<button action="effect button 4">
+	<tooltip>Previous preset</tooltip>
+	<pos x="110" y="16"/>
+	<size width="16" height="16"/>
+	<up x="+0" y="+0"/>
+	<over x="+0" y="+200"/>
+	<down x="+0" y="+200"/>
+</button>
+<textzone action="effect button 5">
+	<pos x="130" y="15"/>
+	<size width="80" height="18"/>
+	<text font="Segoe UI" fontsize="15" size="15" color="#E5E5E5" align="center" format="`get_effect_slider_text 1`"/>
+</textzone>
+<button action="effect button 5">
+	<tooltip>Next preset</tooltip>
+	<pos x="214" y="16"/>
+	<size width="16" height="16"/>
+	<up x="+0" y="+0"/>
+	<over x="+0" y="+200"/>
+	<down x="+0" y="+200"/>
+</button>
+
+<button action="effect_dock_gui">
+	<tooltip>Dock or undock</tooltip>
+	<pos x="244" y="17"/>
+	<size width="14" height="14"/>
+	<up x="+0" y="+0"/>
+	<over x="+0" y="+400"/>
+	<selected x="+0" y="+200"/>
+	<overselected x="+0" y="+600"/>
+	<down x="+0" y="+400"/>
+</button>
+
+<button action="effect_show_gui">
+	<tooltip>Close</tooltip>
+	<pos x="268" y="17"/>
+	<size width="14" height="14"/>
+	<up x="+0" y="+0"/>
+	<over x="+0" y="+400"/>
+	<down x="+0" y="+400"/>
+</button>
+
+<button action="effect active">
+	<tooltip>MINILOUD on / off</tooltip>
+	<pos x="290" y="15"/>
+	<size width="18" height="18"/>
+	<up x="+0" y="+0"/>
+	<over x="+0" y="+400"/>
+	<selected x="+0" y="+200"/>
+	<overselected x="+0" y="+600"/>
+	<down x="+0" y="+600"/>
+</button>
+
+<textzone>
+	<pos x="184" y="63"/>
+	<size width="80" height="18"/>
+	<text font="Segoe UI" fontsize="15" size="15" color="#E5E5E5" align="right" format="`get_effect_slider_text 2`"/>
+</textzone>
+<slider action="effect slider 2" orientation="horizontal">
+	<tooltip>Drive: more drive, more loudness</tooltip>
+	<pos x="10" y="89"/>
+	<size width="254" height="14"/>
+	<fader>
+		<size width="10" height="14"/>
+		<off x="0" y="790"/>
+	</fader>
+</slider>
+
+<textzone>
+	<pos x="184" y="119"/>
+	<size width="80" height="18"/>
+	<text font="Segoe UI" fontsize="15" size="15" color="#E5E5E5" align="right" format="`get_effect_slider_text 3`"/>
+</textzone>
+<slider action="effect slider 3" orientation="horizontal">
+	<tooltip>Ceiling: the highest output level</tooltip>
+	<pos x="10" y="145"/>
+	<size width="254" height="14"/>
+	<fader>
+		<size width="10" height="14"/>
+		<off x="0" y="790"/>
+	</fader>
+</slider>
+
+<slider action="effect slider 7" orientation="vertical">
+	<tooltip>Output level</tooltip>
+	<pos x="296" y="64"/>
+	<size width="6" height="95"/>
+	<off x="20" y="790"/>
+	<on x="30" y="790"/>
+</slider>
+
+</Skin>

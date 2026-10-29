@@ -1,0 +1,116 @@
+<section class="formats" id="formats" aria-labelledby="formats-title">
+  <header class="section-head formats__head">
+    <div>
+      {{#if formats.kicker}}
+      <p class="kicker">{{formats.kicker}}</p>
+      {{/if}}
+      <h2 id="formats-title">{{formats.title}}</h2>
+      {{#if formats.lede}}
+      <p class="lede">{{formats.lede}} <span class="formats__system">{{{formats.systemIcon}}}{{formats.system}}</span></p>
+      {{/if}}
+    </div>
+  </header>
+
+  <div class="formats__grid">
+    <figure class="ml-win ml-win--plugin">
+      <div class="ml-win__bar" aria-hidden="true">
+        <img class="ml-win__icon" src="assets/brand/icon.svg" alt="" width="17" height="14">
+        <span class="ml-win__title">MINILOUD · VST3 / CLAP</span>
+        <span class="ml-win__controls"><svg viewBox="0 0 16 16"><path d="M4 8h8"/></svg><svg viewBox="0 0 16 16"><rect x="4.5" y="4.5" width="7" height="7" rx="1"/></svg><svg viewBox="0 0 16 16"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg></span>
+      </div>
+      <a class="ml-win__body ml-win__body--plugin" href="{{formats.plugin.link.href}}" data-ml-thumb aria-label="{{formats.plugin.link.label}}"></a>
+      <figcaption class="ml-win__foot"><b>{{formats.plugin.title}}</b> <span>{{formats.plugin.body}} <a class="text-link" href="{{formats.plugin.link.href}}">{{formats.plugin.link.label}}</a></span></figcaption>
+    </figure>
+
+    <figure class="ml-win ml-win--vdj">
+      <div class="ml-win__bar" aria-hidden="true">
+        <svg class="ml-win__icon ml-win__icon--line" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><circle cx="8" cy="8" r="1.6"/></svg>
+        <span class="ml-win__title">VirtualDJ · effect panel</span>
+        <span class="ml-win__controls"><svg viewBox="0 0 16 16"><path d="M4 8h8"/></svg><svg viewBox="0 0 16 16"><rect x="4.5" y="4.5" width="7" height="7" rx="1"/></svg><svg viewBox="0 0 16 16"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg></span>
+      </div>
+      <div class="ml-win__body ml-win__body--vdj ml-vdj" data-ml-vdj>
+        {{{formats.vdjSvg}}}
+      </div>
+      <figcaption class="ml-win__foot"><b>{{formats.virtualdj.title}}</b> <span>{{formats.virtualdj.body}}</span></figcaption>
+    </figure>
+
+    <figure class="ml-win ml-win--app">
+      <div class="ml-win__bar" aria-hidden="true">
+        <img class="ml-win__icon" src="assets/brand/icon.svg" alt="" width="17" height="14">
+        <span class="ml-win__title">MINILOUD · Process files</span>
+        <span class="ml-win__controls"><svg viewBox="0 0 16 16"><path d="M4 8h8"/></svg><svg viewBox="0 0 16 16"><rect x="4.5" y="4.5" width="7" height="7" rx="1"/></svg><svg viewBox="0 0 16 16"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg></span>
+      </div>
+      <div class="ml-win__body ml-win__body--app ml-batch" data-ml-batch data-view="folder" data-total="{{formats.batch.count}}">
+        <div class="ml-batch__modes" role="group" aria-label="Process files views">
+          <span class="ml-batch__seg"><button type="button" class="ml-batch__tab" data-ml-batch-view="folder" aria-pressed="true">Limit audio</button><button type="button" class="ml-batch__tab" data-ml-batch-view="convert" aria-pressed="false">Convert for CDJ / XDJ</button></span>
+          <span class="ml-batch__sources" data-ml-batch-sources><button type="button" class="ml-batch__src" data-ml-batch-view="folder" aria-pressed="true">Folder...</button><button type="button" class="ml-batch__src" data-ml-batch-view="usb" aria-pressed="false">CDJ USB...</button></span>
+        </div>
+
+        <div class="ml-batch__view" data-ml-batch-pane="folder" aria-hidden="true">
+          <div class="ml-batch__line"><span class="ml-batch__count" data-ml-batch-count>{{formats.batch.doneCount}} of {{formats.batch.count}}</span><span class="ml-batch__aux" data-ml-batch-done>{{formats.batch.finished}}</span><span class="ml-batch__aux ml-batch__time" data-ml-batch-time>0:31 · about 0:40 left</span></div>
+          <span class="ml-batch__overall"><i data-ml-batch-bar style="width: {{formats.batch.percent}}%"></i></span>
+          <div class="ml-batch__wavehead"><span class="ml-batch__path" data-ml-wave-name>{{formats.batch.active.name}}</span><span class="ml-batch__share" data-ml-wave-share>{{formats.batch.active.share}}% processed</span></div>
+          <div class="ml-batch__wave">
+            <svg viewBox="0 0 {{formats.batch.columns}} 40" preserveAspectRatio="none" focusable="false">
+              <defs><clipPath id="ml-wave-done"><rect data-ml-wave-clip x="0" y="0" width="{{formats.batch.active.share}}%" height="40"/></clipPath></defs>
+              <path class="ml-batch__wave-rest" data-ml-wave d="{{formats.batch.active.path}}"/>
+              <path class="ml-batch__wave-done" data-ml-wave d="{{formats.batch.active.path}}" clip-path="url(#ml-wave-done)"/>
+            </svg>
+            <i class="ml-batch__cursor" data-ml-wave-cursor style="left: {{formats.batch.active.share}}%"></i>
+            <span class="ml-batch__clock" data-ml-wave-clock>{{formats.batch.active.clock}}</span>
+          </div>
+          <ol class="ml-batch__list" data-ml-batch-list>
+            {{#each formats.batch.files}}
+            <li class="ml-batch__file is-{{state}}" data-state="{{state}}" data-result="{{result}}" data-reason="{{reason}}" data-seconds="{{seconds}}" data-wave="{{path}}"><span class="ml-batch__name">{{name}}</span><span class="ml-batch__status">{{{statusHtml}}}</span></li>
+            {{/each}}
+          </ol>
+          <div class="ml-batch__bottom"><span class="ml-batch__aux">drive {{formats.batch.drive}} dB · export to {{formats.batch.format}}</span><span class="ml-batch__btn">Cancel</span></div>
+        </div>
+
+        <div class="ml-batch__view" data-ml-batch-pane="usb" aria-hidden="true" hidden>
+          <div class="ml-batch__line"><span class="ml-batch__path">H:\</span><span class="ml-batch__aux">exported USB root, PIONEER folder kept</span></div>
+          <div class="ml-batch__line ml-batch__note">CDJ export · {{formats.batch.usb.lossless}} lossless candidates · {{formats.batch.usb.other}} other files kept unchanged</div>
+          <ol class="ml-batch__list ml-batch__list--setup">
+            {{#each formats.batch.usb.files}}
+            <li class="ml-batch__file is-setup"><span class="ml-batch__name">{{name}}</span><span class="ml-batch__status">{{status}}</span></li>
+            {{/each}}
+          </ol>
+          <div class="ml-batch__line"><span class="ml-batch__radio is-on"><i></i>Back up and verify the whole export, then replace audio</span></div>
+          <div class="ml-batch__line ml-batch__fine">Libraries, paths, tags and timing are preserved. MP3/M4A stay unchanged.</div>
+          <div class="ml-batch__bottom"><span class="ml-batch__aux">drive {{formats.batch.drive}} dB · ceiling −1.0 dBTP</span><span class="ml-batch__btn">Start</span></div>
+        </div>
+
+        <div class="ml-batch__view" data-ml-batch-pane="convert" aria-hidden="true" hidden>
+          <div class="ml-batch__line"><span class="ml-batch__path">D:\Music\Crates</span><span class="ml-batch__aux">{{formats.batch.count}} audio files ({{formats.batch.convert.lossy}} lossy)</span></div>
+          <ol class="ml-batch__list ml-batch__list--setup">
+            {{#each formats.batch.convert.files}}
+            <li class="ml-batch__file is-setup"><span class="ml-batch__name">{{name}}</span><span class="ml-batch__status">{{status}}</span></li>
+            {{/each}}
+          </ol>
+          <div class="ml-batch__line"><span class="ml-batch__check"><i></i>Keep FLAC for XDJ-1000MK2 / NXS2</span><span class="ml-batch__aux">Rate</span><span class="ml-batch__select">48 kHz</span></div>
+          <div class="ml-batch__line ml-batch__fine">Other formats become 24-bit WAV. Tags and cover art are kept; no clipping.</div>
+          <div class="ml-batch__bottom"><span class="ml-batch__aux">Export to D:\Music\Crates CDJ</span><span class="ml-batch__btn">Start</span></div>
+        </div>
+      </div>
+      <figcaption class="ml-win__foot"><b>{{formats.app.title}}</b> <span>{{formats.app.body}}</span></figcaption>
+    </figure>
+
+    <figure class="ml-win ml-win--term" data-ml-term>
+      <div class="ml-win__bar" aria-hidden="true">
+        <svg class="ml-win__icon ml-win__icon--ps" viewBox="0 0 16 16"><rect x="1" y="2" width="14" height="12" rx="2"/><path d="M4.5 6l3 2-3 2M8.5 10.5h3"/></svg>
+        <span class="ml-win__title">{{formats.windowTitle}}</span>
+        <span class="ml-win__controls"><svg viewBox="0 0 16 16"><path d="M4 8h8"/></svg><svg viewBox="0 0 16 16"><rect x="4.5" y="4.5" width="7" height="7" rx="1"/></svg><svg viewBox="0 0 16 16"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg></span>
+      </div>
+      <div class="ml-win__body ml-wt__screen" tabindex="0" role="log" aria-label="{{formats.windowTitle}}: MINILOUD command line session" data-ml-term-screen>
+        {{#each formats.steps}}
+        <div class="ml-wt__step">
+          <p class="ml-wt__cmd"><span class="ml-wt__prompt">PS&gt;</span> <code data-text="{{command}}">{{command}}</code><button class="ml-wt__copy" type="button" data-copy="{{command}}" aria-label="Copy command: {{command}}"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg><svg class="ml-wt__ok" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12l5 5L20 7"/></svg></button></p>
+          <pre class="ml-wt__out"><code>{{{outputHtml}}}</code></pre>
+        </div>
+        {{/each}}
+        <p class="ml-wt__cmd ml-wt__idle"><span class="ml-wt__prompt">PS&gt;</span> <span class="ml-wt__cursor" aria-hidden="true"></span></p>
+      </div>
+      <figcaption class="ml-win__foot"><b>{{formats.cli.title}}</b> <span>{{formats.cli.body}}</span></figcaption>
+    </figure>
+  </div>
+</section>

@@ -1,0 +1,259 @@
+/* Stage: the first screen. Copy on the left, the listening mascot on the right, four measured
+   numbers along the bottom. */
+
+.stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  column-gap: clamp(24px, 4vw, 64px);
+  align-items: center;
+}
+
+.stage__copy {
+  min-width: 0;
+}
+
+.stage__logo {
+  width: auto;
+  height: clamp(30px, 3.4vw, 40px);
+  margin-bottom: clamp(20px, 3.4svh, 36px);
+}
+
+.stage h1 {
+  --type-size-min: 2.3rem;
+  --type-size-max: 4rem;
+  letter-spacing: -0.035em;
+  font-weight: 600;
+  text-wrap: balance;
+}
+
+.stage .lede {
+  margin-top: clamp(14px, 2svh, 20px);
+  max-width: 26em;
+  color: var(--ml-secondary);
+}
+
+.stage__formats {
+  margin-top: 14px;
+  color: var(--ml-aux);
+  font-size: 0.9rem;
+}
+
+.stage__formats sup {
+  font-size: 0.6em;
+  line-height: 0;
+}
+
+.stage__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: clamp(20px, 3svh, 30px);
+}
+
+.stage__note {
+  margin-top: 12px;
+  color: var(--ml-aux);
+  font-size: 0.85rem;
+}
+
+/* The mascot listens: still and neutral in silence; with sound it bounces on the beat from a fixed
+   base while the gain reduction flows into its ear (kit/js/modules/ml-audio.js). */
+.stage__listen {
+  margin: 0;
+  min-width: 0;
+}
+
+.stage__floor {
+  position: relative;
+  aspect-ratio: 5 / 3.7;
+  max-height: calc(100svh - var(--chrome-top) - 300px);
+  min-height: 220px;
+  margin-inline: auto;
+}
+
+.stage__line {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.stage__mascot {
+  position: absolute;
+  left: 10%;
+  bottom: 9%;
+  z-index: 1;
+  width: 50%;
+}
+
+.mascot-body {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  transform-origin: 50% 100%;
+  will-change: transform;
+}
+
+.stage__shadow {
+  position: absolute;
+  left: 12%;
+  right: 30%;
+  bottom: -5%;
+  height: 9%;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.05);
+  filter: blur(6px);
+  transform-origin: 50% 50%;
+}
+
+.face-surprised,
+.face-neutral {
+  transition: opacity 120ms linear;
+}
+
+.face-surprised,
+.stage__listen.is-active .face-neutral {
+  opacity: 0;
+}
+
+.stage__listen.is-active .face-surprised {
+  opacity: 1;
+}
+
+.stage__chip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  margin-top: 6px;
+  color: var(--ml-aux);
+  font-size: 0.88rem;
+}
+
+.stage__track b {
+  color: var(--ml-text);
+  font-weight: 500;
+}
+
+.stage__gr {
+  margin-left: auto;
+  visibility: hidden;
+}
+
+/* The reduction readout appears once audio plays; its space is kept so nothing moves. */
+.stage__listen.is-playing .stage__gr {
+  visibility: visible;
+}
+
+.stage__gr b {
+  color: var(--ml-text);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+/* Measured numbers */
+.stage__figures {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: clamp(16px, 3svh, 32px) 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--ml-sep);
+}
+
+.figure {
+  padding: clamp(14px, 2.4svh, 24px) 18px 0 0;
+}
+
+.figure + .figure {
+  padding-left: 18px;
+  border-left: 1px solid var(--ml-sep);
+}
+
+.figure__value {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  white-space: nowrap;
+  color: var(--ml-text);
+  line-height: 1;
+}
+
+.figure__value b {
+  font-size: clamp(1.9rem, 3.1vw, 2.7rem);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+
+.figure__unit {
+  color: var(--ml-aux);
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+
+.figure__label {
+  margin-top: 8px;
+  max-width: 17em;
+  color: var(--ml-aux);
+  font-size: 0.86rem;
+  line-height: 1.4;
+}
+
+.figure__label strong {
+  color: var(--ml-secondary);
+  font-weight: 500;
+}
+
+@media (max-width: 840px) {
+  .stage {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+    padding-top: 12px;
+  }
+
+  .stage__listen {
+    margin-top: 28px;
+  }
+
+  .stage__floor {
+    max-height: none;
+    max-width: 520px;
+  }
+
+  .stage__figures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-top: 28px;
+  }
+
+  .figure:nth-child(3) {
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .figure:nth-child(n + 3) {
+    margin-top: 18px;
+    border-top: 1px solid var(--ml-sep);
+  }
+}
+
+@media (max-width: 420px) {
+  .figure {
+    padding-right: 10px;
+  }
+
+  .figure + .figure {
+    padding-left: 12px;
+  }
+
+  .figure:nth-child(3) {
+    padding-left: 0;
+  }
+
+  .stage__gr {
+    margin-left: 0;
+  }
+}

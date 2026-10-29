@@ -1,0 +1,8 @@
+[workspace]
+resolver = "2"
+members = ["crates/dsp", "crates/core", "crates/ui", "crates/plugin", "crates/vdj", "crates/batch", "crates/standalone", "crates/cli", "xtask"]
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+opt-level = 3

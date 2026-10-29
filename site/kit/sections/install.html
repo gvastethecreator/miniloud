@@ -1,0 +1,46 @@
+<section class="install" id="install" aria-labelledby="install-title">
+  <header class="section-head">
+    {{#if install.kicker}}
+    <p class="kicker">{{install.kicker}}</p>
+    {{/if}}
+    <h2 id="install-title">{{install.title}}</h2>
+    {{#if install.lede}}
+    <p class="lede">{{install.lede}}</p>
+    {{/if}}
+  </header>
+
+  <div class="install__get">
+    <a class="button primary button--icon install__cta" href="{{install.main.href}}" data-ml-download data-other="{{install.main.other}}">{{{install.actionIcon}}}<span data-ml-download-label>{{install.main.label}}</span></a>
+  </div>
+
+  <div class="install__lists">
+    <div>
+      <p class="install__subhead">{{install.separate.title}}</p>
+      <ul class="install__rows install__assets">
+        {{#each install.separate.items}}
+        <li><a href="{{href}}"><span class="install__name">{{name}}</span><code class="install__to">{{file}}</code><svg class="install__dl" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v11M7 10l5 5 5-5M5 19h14"/></svg></a></li>
+        {{/each}}
+      </ul>
+    </div>
+
+    <div class="install__where">
+      <div data-ml-paths="windows">
+        <p class="install__subhead">{{install.paths.title}}</p>
+        <ul class="install__rows">
+          {{#each install.paths.items}}
+          <li><span class="install__name">{{name}}</span><span class="install__step">{{step}}{{#if to}} <code class="install__to">{{to}}</code>{{/if}}{{#if then}}{{then}}{{/if}}</span></li>
+          {{/each}}
+        </ul>
+      </div>
+      <div class="install__other" data-ml-paths="other" hidden>
+        <p class="install__subhead">{{install.other.title}}</p>
+        <p class="install__other-text">{{install.other.body}}</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="install__legal">
+    <p><b>{{install.license.text}}</b> <a class="text-link" href="{{install.license.href}}">{{install.license.label}}</a></p>
+    <p class="install__marks">{{install.trademarks}}</p>
+  </div>
+</section>

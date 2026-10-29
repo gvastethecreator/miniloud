@@ -1,0 +1,137 @@
+# MINILOUD landing page (Gvaste Pages, schema v1 plus this page's consumer sections).
+# Build: cd site && pnpm install && pnpm build  ->  ../docs (GitHub Pages, /miniloud/)
+# Temporary preview: pnpm run deploy -> https://miniloud.gvaste.dev
+# Numbers come from data files, never from this text: assets/data/bench.json (written by
+# `python -m mlbench.run --public`), assets/data/bench-tracks.json (tools/bench-tracks.mjs) and
+# assets/demo/*.json (tools/demo_audio.py).
+schema: gvaste-pages/v1
+preset: app
+
+project:
+  name: MINILOUD
+  tagline: Free true-peak limiter
+  description: A free limiter that makes everything louder with no effort and keeps every peak under control. VST3, CLAP, VirtualDJ, a Windows app and a command line.
+  url: https://gvastethecreator.github.io/miniloud/
+  repo: https://github.com/gvastethecreator/miniloud
+  license: "MINILOUD License: free, commercial use allowed, no resale"
+  # GitHub Sponsors is live for gvastethecreator; the kit footer shows it as "support this project".
+  sponsor: https://github.com/sponsors/gvastethecreator
+  # Shown in the footer row, next to "made by".
+  social:
+    - { label: GitHub, href: "https://github.com/gvastethecreator" }
+    - { label: Instagram, href: "https://instagram.com/gvastethecreator" }
+  ogImage: https://gvastethecreator.github.io/miniloud/assets/og.png
+  madeBy:
+    name: GVASTE
+    url: https://github.com/gvastethecreator
+
+brand:
+  initials: ML
+  icon: assets/brand/icon.svg
+  # The header shows the logo lockup inline (sharp at any scale; its mascot blinks).
+  lockup: assets/brand/logo.svg
+  favicon: assets/icons/favicon.svg
+  icons:
+    - { rel: icon, href: assets/icons/favicon.ico, sizes: 16x16 32x32 48x48 }
+    - { rel: icon, href: assets/icons/icon-32.png, type: image/png, sizes: 32x32 }
+    - { rel: apple-touch-icon, href: assets/icons/apple-touch-icon.png, sizes: 180x180 }
+  accent: "#e5e5e5"
+  theme: dark
+
+sections: [stage, hear, formats, bench, install]
+
+stage:
+  title: Loud music, no effort.
+  lede: Make everything louder and keep every peak under control.
+  formats: [VST3, CLAP, VirtualDJ, Windows app, Command line]
+  actions:
+    - { label: Download for Windows, href: "https://github.com/gvastethecreator/miniloud/releases/latest", primary: true, icon: windows, download: true }
+    - { label: GitHub, href: "https://github.com/gvastethecreator/miniloud", icon: github }
+  note: Free, including for commercial work.
+  # The download buttons read the visitor's system; Windows is the only build today.
+  download:
+    other: Windows download
+    notes:
+      mac: "Windows only for now: there is no macOS build today."
+      linux: "Windows only for now: there is no Linux build today."
+      mobile: For your Windows PC.
+  play: Listen
+  # The four numbers under the hero. `value` names a row of assets/data/bench.json; `best` is
+  # added only when the bench marks MINILOUD best on that row.
+  figures:
+    - { value: over-8, label: "songs over the ceiling, even at −8 LUFS" }
+    - { value: reach-8, label: "songs it could not make −8 LUFS loud", best: " · the only one of {n}" }
+    - { value: latency, label: "delay · fine for live sets" }
+    - { value: speed, label: "faster than real time", best: " · fastest of {n}" }
+
+hear:
+  kicker: Listen
+  title: Hear it on real songs.
+  lede: Press play, then switch between the original and MINILOUD. The song keeps playing.
+  compare: "A/B: tap to compare"
+  demo: assets/demo/demo.json
+  original: Original
+  processed: MINILOUD
+  window: The plugin window, redrawn for the web. The meters follow the song; the controls only move.
+
+formats:
+  kicker: Formats
+  title: Use it where you work.
+  lede: The same limiter in every format.
+  system: Windows 10 and 11 · 64-bit
+  plugin:
+    title: VST3 and CLAP
+    body: Every control and meter. Six presets, plus your own.
+    link: { label: See the window, href: "#hear" }
+  virtualdj:
+    title: VirtualDJ
+    body: A native effect. Docks into the deck.
+  app:
+    title: Windows app
+    body: Live input to output. Batch whole folders with a waveform of each file, process a CDJ USB export in place, or convert files for CDJ and XDJ players.
+  cli:
+    title: Command line
+    body: For scripts and AI agents. JSON output. An agent skill is included.
+    transcript: assets/demo/cli.json
+    window: PowerShell
+
+bench:
+  kicker: Benchmark
+  title: Tested against 4 free limiters.
+  lede: Same 12 songs, same loudness, same −1 dB ceiling.
+  data: assets/data/bench.json
+  tracks: assets/data/bench-tracks.json
+  terms: "LUFS: how loud it sounds. dBTP: the real top of the wave."
+  method: { label: How it is measured, href: "https://github.com/gvastethecreator/miniloud/tree/main/bench" }
+
+install:
+  kicker: Download
+  title: Get MINILOUD.
+  lede: One installer for every format. Windows 10 and 11, 64-bit.
+  main:
+    label: Download installer (.exe)
+    other: Windows download
+    href: "https://github.com/gvastethecreator/miniloud/releases/latest/download/MINILOUD-Setup-x64.exe"
+  action: { icon: windows }
+  separate:
+    title: Or get each format separately
+    items:
+      - { name: VST3, file: MINILOUD-VST3.zip, href: "https://github.com/gvastethecreator/miniloud/releases/latest/download/MINILOUD-VST3.zip" }
+      - { name: CLAP, file: MINILOUD-CLAP.zip, href: "https://github.com/gvastethecreator/miniloud/releases/latest/download/MINILOUD-CLAP.zip" }
+      - { name: VirtualDJ, file: MINILOUD-VirtualDJ.zip, href: "https://github.com/gvastethecreator/miniloud/releases/latest/download/MINILOUD-VirtualDJ.zip" }
+      - { name: App, file: MINILOUD-App.zip, href: "https://github.com/gvastethecreator/miniloud/releases/latest/download/MINILOUD-App.zip" }
+      - { name: Command line, file: miniloud-cli.zip, href: "https://github.com/gvastethecreator/miniloud/releases/latest/download/miniloud-cli.zip" }
+  paths:
+    title: How to install each format
+    items:
+      - { name: Installer, step: "Run MINILOUD-Setup-x64.exe and tick the formats you want. It puts each one in the right folder." }
+      - { name: VST3, step: "Unzip and copy MiniLoud.vst3 to", to: 'C:\Program Files\Common Files\VST3', then: ", then rescan plugins in your host." }
+      - { name: CLAP, step: "Unzip and copy MiniLoud.clap to", to: 'C:\Program Files\Common Files\CLAP', then: ", then rescan plugins in your host." }
+      - { name: VirtualDJ, step: "Unzip and copy miniloud_vdj.dll to", to: 'Documents\VirtualDJ\Plugins64\SoundEffect', then: ", then restart VirtualDJ." }
+      - { name: App, step: "Unzip to any folder and run MINILOUD.exe." }
+      - { name: Command line, step: "Unzip and put miniloud-cli.exe in a folder on your PATH." }
+  other:
+    title: Windows only for now
+    body: MINILOUD runs on Windows 10 and 11 today. There is no macOS or Linux build yet; the download here is the Windows one.
+  license: { text: "Free, including for commercial work. Do not sell MINILOUD itself.", label: Read the MINILOUD License, href: "https://github.com/gvastethecreator/miniloud/blob/main/LICENSE.md" }
+  trademarks: VST is a registered trademark of Steinberg Media Technologies GmbH. VirtualDJ is a trademark of Atomix Productions. Windows is a trademark of the Microsoft group of companies. GitHub is a trademark of GitHub, Inc.

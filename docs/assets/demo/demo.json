@@ -1,0 +1,88 @@
+{
+ "drives_db": {
+  "memphis-black": 9,
+  "night-drive": 10,
+  "koto-accent": 12
+ },
+ "ceiling_dbtp": -1.0,
+ "preset": "Balanced",
+ "encoding": "MP3 160kbps, both versions",
+ "original_gain_db": -4.0,
+ "tracks": [
+  {
+   "slug": "memphis-black",
+   "title": "Memphis Black",
+   "artist": "GVASTE",
+   "source": "Memphis Black_04fd9d52.mp3, 95.9 s to 119.9 s",
+   "duration_s": 24.0,
+   "original": "assets/demo/memphis-black-original.mp3",
+   "miniloud": "assets/demo/memphis-black-miniloud.mp3",
+   "meters": "assets/demo/memphis-black.json",
+   "drive_db": 9.0,
+   "before": {
+    "lufs": -17.26,
+    "true_peak_dbtp": -3.95,
+    "plr_lu": 13.31
+   },
+   "after": {
+    "lufs": -9.65,
+    "true_peak_dbtp": -1.04,
+    "plr_lu": 8.61
+   },
+   "reduction_db": {
+    "max": 5.2,
+    "median_while_limiting": 1.9
+   }
+  },
+  {
+   "slug": "night-drive",
+   "title": "Night Drive",
+   "artist": "GVASTE",
+   "source": "Night Drive_9b4bb0b0.mp3, 71.6 s to 95.6 s",
+   "duration_s": 24.0,
+   "original": "assets/demo/night-drive-original.mp3",
+   "miniloud": "assets/demo/night-drive-miniloud.mp3",
+   "meters": "assets/demo/night-drive.json",
+   "drive_db": 10.0,
+   "before": {
+    "lufs": -16.36,
+    "true_peak_dbtp": -5.75,
+    "plr_lu": 10.61
+   },
+   "after": {
+    "lufs": -8.16,
+    "true_peak_dbtp": -1.04,
+    "plr_lu": 7.12
+   },
+   "reduction_db": {
+    "max": 4.3,
+    "median_while_limiting": 2.4
+   }
+  },
+  {
+   "slug": "koto-accent",
+   "title": "Koto Accent",
+   "artist": "GVASTE",
+   "source": "Koto Accent_63cec5d8.mp3, 78.2 s to 102.2 s",
+   "duration_s": 24.0,
+   "original": "assets/demo/koto-accent-original.mp3",
+   "miniloud": "assets/demo/koto-accent-miniloud.mp3",
+   "meters": "assets/demo/koto-accent.json",
+   "drive_db": 12.0,
+   "before": {
+    "lufs": -16.99,
+    "true_peak_dbtp": -7.33,
+    "plr_lu": 9.66
+   },
+   "after": {
+    "lufs": -6.87,
+    "true_peak_dbtp": -1.05,
+    "plr_lu": 5.82
+   },
+   "reduction_db": {
+    "max": 4.7,
+    "median_while_limiting": 2.3
+   }
+  }
+ ]
+}

@@ -1,0 +1,10 @@
+[package]
+name = "miniloud-core"
+version = "0.1.0"
+edition = "2021"
+publish = false
+license-file = "../../LICENSE.md"
+
+[dependencies]
+miniloud-dsp = { path = "../dsp" }
+rtrb = "0.4"

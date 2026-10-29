@@ -1,0 +1,8 @@
+<section class="closing" aria-label="Closing">
+  <div class="closing__inner">
+    <p class="closing__text">{{closing.text}}</p>
+    {{#if closing.action}}
+    <a class="button primary closing__cta" href="{{closing.action.href}}">{{closing.action.label}}</a>
+    {{/if}}
+  </div>
+</section>
