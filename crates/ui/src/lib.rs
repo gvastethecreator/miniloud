@@ -3,6 +3,6 @@
 
 pub mod editor;
 /// The egui version the editor uses, for hosts that draw their own controls next to it.
-pub use egui_baseview::egui;
+pub use egui;
 pub mod gui;
 mod platform;

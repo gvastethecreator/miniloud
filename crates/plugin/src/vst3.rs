@@ -721,7 +721,7 @@ impl View {
     }
 
     /// Opens the editor in `parent` at the current scale.
-    fn open_editor(&self, parent: *mut c_void) -> Editor {
+    fn open_editor(&self, parent: *mut c_void) -> Option<Editor> {
         let handler = self.main.lock().ok().and_then(|m| m.handler.clone());
         let scale = self.scale();
         let frame = self.state().frame.clone();
@@ -783,7 +783,7 @@ impl IPlugViewTrait for View {
             return kResultFalse;
         }
         self.state().parent = parent as usize;
-        let editor = self.open_editor(parent);
+        let Some(editor) = self.open_editor(parent) else { return kResultFalse };
         self.state().editor = Some(editor);
         kResultOk
     }
@@ -872,7 +872,7 @@ impl IPlugViewContentScaleSupportTrait for View {
         if let Some(old) = old {
             drop(old);
             let parent = self.state().parent as *mut c_void;
-            let editor = self.open_editor(parent);
+            let Some(editor) = self.open_editor(parent) else { return kResultFalse };
             self.state().editor = Some(editor);
             let frame = self.state().frame.clone();
             if let Some(frame) = frame {

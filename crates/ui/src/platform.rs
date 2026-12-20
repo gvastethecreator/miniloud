@@ -3,32 +3,25 @@
 
 use std::ffi::c_void;
 
-use raw_window_handle::{HasRawWindowHandle, RawWindowHandle};
+use raw_window_handle::{HandleError, HasWindowHandle, RawWindowHandle, WindowHandle};
 
-/// A host's window, for the editor to open inside: an HWND on Windows, an NSView on macOS, an X11
-/// window id on Linux (as the plugin formats hand them over).
+/// The host keeps the parent alive until it removes the editor.
 pub struct Parent(pub *mut c_void);
 
-unsafe impl HasRawWindowHandle for Parent {
-    #[cfg(target_os = "windows")]
-    fn raw_window_handle(&self) -> RawWindowHandle {
-        let mut handle = raw_window_handle::Win32WindowHandle::empty();
-        handle.hwnd = self.0;
-        RawWindowHandle::Win32(handle)
-    }
-
-    #[cfg(target_os = "macos")]
-    fn raw_window_handle(&self) -> RawWindowHandle {
-        let mut handle = raw_window_handle::AppKitWindowHandle::empty();
-        handle.ns_view = self.0;
-        RawWindowHandle::AppKit(handle)
-    }
-
-    #[cfg(all(unix, not(target_os = "macos")))]
-    fn raw_window_handle(&self) -> RawWindowHandle {
-        let mut handle = raw_window_handle::XlibWindowHandle::empty();
-        handle.window = self.0 as std::ffi::c_ulong;
-        RawWindowHandle::Xlib(handle)
+impl HasWindowHandle for Parent {
+    fn window_handle(&self) -> Result<WindowHandle<'_>, HandleError> {
+        #[cfg(target_os = "windows")]
+        let raw = RawWindowHandle::Win32(raw_window_handle::Win32WindowHandle::new(
+            std::num::NonZeroIsize::new(self.0 as isize).ok_or(HandleError::Unavailable)?,
+        ));
+        #[cfg(target_os = "macos")]
+        let raw = RawWindowHandle::AppKit(raw_window_handle::AppKitWindowHandle::new(
+            std::ptr::NonNull::new(self.0).ok_or(HandleError::Unavailable)?,
+        ));
+        #[cfg(all(unix, not(target_os = "macos")))]
+        let raw = RawWindowHandle::Xlib(raw_window_handle::XlibWindowHandle::new(self.0 as std::ffi::c_ulong));
+        // SAFETY: the host supplies this native handle on the UI thread for the editor's lifetime.
+        Ok(unsafe { WindowHandle::borrow_raw(raw) })
     }
 }
 

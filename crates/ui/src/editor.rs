@@ -16,7 +16,7 @@ use std::collections::VecDeque;
 use std::sync::atomic::Ordering;
 use std::sync::Arc;
 
-use egui_baseview::egui::{
+use egui::{
     self, pos2, vec2, Align, Align2, Area, CentralPanel, Color32, CornerRadius, CursorIcon, FontData, FontDefinitions,
     FontFamily, FontId, Id, Key, Mesh, Modifiers, Order, Painter, Pos2, Rect, Response, Sense, Shape, Stroke, StrokeKind,
     TextEdit, TextStyle, Ui, Vec2,
@@ -287,7 +287,7 @@ fn undo_redo(ctx: &egui::Context, setter: &Setter, gui: &mut GuiState) {
             gui.redo.clear();
         }
         gui.last = Some(now);
-    } else if gui.entry.is_none() && !ctx.is_using_pointer() {
+    } else if gui.entry.is_none() && !ctx.egui_is_using_pointer() {
         gui.last = Some(now);
     }
     let (undo, redo) = ctx.input_mut(|i| {
@@ -370,8 +370,9 @@ fn gain_db(gain: f32) -> f32 {
 }
 
 /// One editor frame. Returns a new window size (logical pixels) while the user drags the resize corner.
-pub fn frame(ctx: &egui::Context, gui: &mut GuiState, shared: &Shared, host: &dyn EditorHost) -> Option<(u32, u32)> {
+pub fn frame(root: &mut Ui, gui: &mut GuiState, shared: &Shared, host: &dyn EditorHost) -> Option<(u32, u32)> {
     let meters = &shared.meters;
+    let ctx = root.ctx().clone();
     let params = &shared.params;
     let setter = &Setter { params, host, committed: Cell::new(false) };
     let dt = ctx.input(|i| i.stable_dt).clamp(0.0, 0.1);
@@ -396,7 +397,7 @@ pub fn frame(ctx: &egui::Context, gui: &mut GuiState, shared: &Shared, host: &dy
     gui.loudness.update(if momentary.is_finite() { momentary } else { -60.0 }, dt);
 
     let mut resize = None;
-    CentralPanel::default().frame(egui::Frame::NONE.fill(ink::SURFACE)).show(ctx, |ui| {
+    CentralPanel::default().frame(egui::Frame::NONE.fill(ink::SURFACE)).show(root, |ui| {
         let full = ui.max_rect();
         let g = Grid::fit(full);
         let painter = ui.painter().clone();
@@ -427,10 +428,10 @@ pub fn frame(ctx: &egui::Context, gui: &mut GuiState, shared: &Shared, host: &dy
         footer(ui, &g, setter, shared);
         resize = resize_corner(ui, full);
         if gui.preset_menu {
-            preset_menu(ctx, &g, setter, gui);
+            preset_menu(&ctx, &g, setter, gui);
         }
     });
-    undo_redo(ctx, setter, gui);
+    undo_redo(&ctx, setter, gui);
     resize
 }
 
@@ -438,7 +439,7 @@ pub fn frame(ctx: &egui::Context, gui: &mut GuiState, shared: &Shared, host: &dy
 fn resize_corner(ui: &mut Ui, full: Rect) -> Option<(u32, u32)> {
     let size = 14.0;
     let corner = Rect::from_min_max(full.max - vec2(size, size), full.max);
-    let response = ui.interact(corner, ui.id().with("resize-corner"), Sense::drag());
+    let response = ui.interact(corner, ui.scope_id().with("resize-corner"), Sense::drag());
     let color = if response.hovered() || response.dragged() { ink::SECONDARY } else { ink::TICK };
     let painter = ui.painter();
     for k in [4.0, 8.0] {
@@ -478,7 +479,7 @@ pub fn setup(ctx: &egui::Context) {
     visuals.popup_shadow = Default::default();
     visuals.override_text_color = Some(ink::SECONDARY);
     ctx.set_visuals(visuals);
-    ctx.style_mut(|style| {
+    ctx.global_style_mut(|style| {
         style.text_styles.insert(TextStyle::Body, FontId::new(12.0, FontFamily::Proportional));
         style.spacing.tooltip_width = 240.0;
         // Tooltips wait for a still pointer, so they never pop up while working.
@@ -567,7 +568,7 @@ fn logo(ui: &mut Ui, g: &Grid, gui: &mut GuiState) -> bool {
     let [w, h] = texture.size();
     let width = LOGO_HEIGHT * w as f32 / h as f32;
     let rect = g.rect(LEFT, HEADER_Y - LOGO_HEIGHT * 0.5, LEFT + width, HEADER_Y + LOGO_HEIGHT * 0.5);
-    let response = ui.interact(rect, ui.id().with("logo"), Sense::click());
+    let response = ui.interact(rect, ui.scope_id().with("logo"), Sense::click());
     let tint = if response.hovered() { Color32::from_gray(200) } else { Color32::WHITE };
     ui.painter().image(texture.id(), rect, Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)), tint);
     if response.hovered() {
@@ -585,7 +586,7 @@ const SMOOTH: egui::TextureOptions = egui::TextureOptions::LINEAR.with_mipmap_mo
 fn decode_png(bytes: &[u8]) -> egui::ColorImage {
     let decoder = png::Decoder::new(std::io::Cursor::new(bytes));
     let mut reader = decoder.read_info().expect("embedded PNG");
-    let mut pixels = vec![0; reader.output_buffer_size()];
+    let mut pixels = vec![0; reader.output_buffer_size().expect("embedded PNG size")];
     let info = reader.next_frame(&mut pixels).expect("embedded PNG");
     assert_eq!((info.color_type, info.bit_depth), (png::ColorType::Rgba, png::BitDepth::Eight));
     egui::ColorImage::from_rgba_unmultiplied([info.width as usize, info.height as usize], &pixels[..info.buffer_size()])
@@ -627,7 +628,7 @@ fn about(ui: &mut Ui, g: &Grid, gui: &mut GuiState, dt: f32) {
 
     // Close, top right (Esc too).
     let hit = g.rect(RIGHT - 70.0, HEADER_Y - 13.0, RIGHT + 4.0, HEADER_Y + 13.0);
-    let response = ui.interact(hit, ui.id().with("about-close"), Sense::click());
+    let response = ui.interact(hit, ui.scope_id().with("about-close"), Sense::click());
     let color = if response.hovered() { ink::TEXT } else { ink::SECONDARY };
     g.text(&painter, RIGHT, HEADER_Y, Align2::RIGHT_CENTER, "Close", "medium", 12.0, color);
     let cross = RIGHT - 50.0;
@@ -787,7 +788,7 @@ fn link(ui: &mut Ui, g: &Grid, x: f32, y: f32, text: &str, url: &str) {
     let font = g.font("medium", 12.0);
     let width = painter.layout_no_wrap(text.to_owned(), font.clone(), ink::TEXT).rect.width();
     let rect = Rect::from_center_size(g.p(x, y), vec2(width, 0.0) + g.v(20.0, 26.0));
-    let response = ui.interact(rect, ui.id().with(url), Sense::click());
+    let response = ui.interact(rect, ui.scope_id().with(url), Sense::click());
     let hovered = response.hovered();
     painter.rect_stroke(rect, 4.0 * g.k, g.stroke(1.0, if hovered { ink::CAP_EDGE } else { ink::TICK }), StrokeKind::Inside);
     painter.text(rect.center(), Align2::CENTER_CENTER, text, font, if hovered { ink::TEXT } else { ink::SECONDARY });
@@ -817,7 +818,7 @@ fn presets(ui: &mut Ui, g: &Grid, setter: &Setter, gui: &mut GuiState) {
     let user = gui.user_current.as_ref().filter(|(_, v)| same_values(v, &values)).map(|(n, _)| n.clone());
     let name = current.map(|i| PRESETS[i].name.to_owned()).or(user).unwrap_or_else(|| "Custom".to_owned());
     let field = g.rect(PRESET_CENTER - 52.0, y - 13.0, PRESET_CENTER + 52.0, y + 13.0);
-    let response = ui.interact(field, ui.id().with("preset-name"), Sense::click());
+    let response = ui.interact(field, ui.scope_id().with("preset-name"), Sense::click());
     let lit = response.hovered() || gui.preset_menu;
     let shown = g.text(&painter, PRESET_CENTER, y, Align2::CENTER_CENTER, &name, "medium", 13.5, if lit || name != "Custom" { ink::TEXT } else { ink::SECONDARY });
     if lit {
@@ -836,7 +837,7 @@ fn presets(ui: &mut Ui, g: &Grid, setter: &Setter, gui: &mut GuiState) {
     }
     response.on_hover_text(TIP_PRESET);
     for (x, step, id) in [(PRESET_CENTER - 72.0, -1isize, "preset-prev"), (PRESET_CENTER + 72.0, 1, "preset-next")] {
-        let response = ui.interact(g.rect(x - 13.0, y - 13.0, x + 13.0, y + 13.0), ui.id().with(id), Sense::click());
+        let response = ui.interact(g.rect(x - 13.0, y - 13.0, x + 13.0, y + 13.0), ui.scope_id().with(id), Sense::click());
         chevron(g, &painter, x, y, step as f32, if response.hovered() { ink::TEXT } else { ink::AUX });
         if response.hovered() {
             ui.ctx().set_cursor_icon(CursorIcon::PointingHand);
@@ -859,7 +860,7 @@ fn presets(ui: &mut Ui, g: &Grid, setter: &Setter, gui: &mut GuiState) {
 fn bypass(ui: &mut Ui, g: &Grid, setter: &Setter) {
     let painter = ui.painter().clone();
     let (x, y, r) = (RIGHT - 8.0, HEADER_Y, 7.0);
-    let response = ui.interact(g.rect(x - 14.0, y - 14.0, x + 14.0, y + 14.0), ui.id().with("bypass"), Sense::click());
+    let response = ui.interact(g.rect(x - 14.0, y - 14.0, x + 14.0, y + 14.0), ui.scope_id().with("bypass"), Sense::click());
     let host_power = setter.host.power();
     if response.clicked() {
         match host_power {
@@ -932,7 +933,7 @@ fn reading(ui: &mut Ui, g: &Grid, params: &Params, meters: &Meters, gui: &GuiSta
         g.text(&painter, LEFT, y, Align2::LEFT_CENTER, name, "regular", 12.5, ink::SECONDARY);
         let v = number(g, &painter, COLUMN_END, y, Align2::RIGHT_CENTER, &value, unit, 16.0, color);
         let sense = if i == 0 { Sense::click() } else { Sense::hover() };
-        let response = ui.interact(g.rect(LEFT - 4.0, y - 11.0, COLUMN_END + 4.0, y + 11.0), ui.id().with(("stat", i)), sense);
+        let response = ui.interact(g.rect(LEFT - 4.0, y - 11.0, COLUMN_END + 4.0, y + 11.0), ui.scope_id().with(("stat", i)), sense);
         if i == 0 {
             if response.clicked() {
                 meters.reset_loudness.store(true, Ordering::Relaxed);
@@ -1000,8 +1001,8 @@ fn value_field(ui: &mut Ui, g: &Grid, setter: &Setter, gui: &mut GuiState, id: P
         let edit = TextEdit::singleline(&mut entry.text)
             .font(g.font("medium", size))
             .text_color(ink::TEXT)
-            .frame(false)
-            .horizontal_align(anchor.x())
+            .frame(egui::Frame::NONE)
+            .align(Align2([anchor.x(), Align::Min]))
             .char_limit(12)
             .margin(vec2(0.0, 0.0));
         let response = ui.put(field, edit);
@@ -1022,7 +1023,7 @@ fn value_field(ui: &mut Ui, g: &Grid, setter: &Setter, gui: &mut GuiState, id: P
     }
     let (value, unit) = value_parts(setter.params, id);
     let shown = number(g, &painter, x, y, anchor, &value, unit, size, ink::TEXT);
-    let response = ui.interact(shown.expand(4.0 * g.k), ui.id().with(("value", id.host_id())), Sense::click());
+    let response = ui.interact(shown.expand(4.0 * g.k), ui.scope_id().with(("value", id.host_id())), Sense::click());
     if response.hovered() {
         ui.ctx().set_cursor_icon(CursorIcon::Text);
         painter.line_segment([pos2(shown.min.x, shown.max.y + g.k), pos2(shown.max.x, shown.max.y + g.k)], g.stroke(1.0, ink::AUX));
@@ -1078,7 +1079,7 @@ fn drag_control(ui: &Ui, setter: &Setter, id: ParamId, response: &Response, drag
 fn main_fader(ui: &mut Ui, g: &Grid, setter: &Setter, gui: &mut GuiState, id: ParamId, name: &str, cx: f32, tip: &str) {
     let invert = id == ParamId::Threshold;
     let travel = TRACK_BOTTOM - TRACK_TOP;
-    let response = ui.interact(g.rect(cx - 26.0, TRACK_TOP - 10.0, cx + 26.0, TRACK_BOTTOM + 10.0), ui.id().with(name), Sense::click_and_drag());
+    let response = ui.interact(g.rect(cx - 26.0, TRACK_TOP - 10.0, cx + 26.0, TRACK_BOTTOM + 10.0), ui.scope_id().with(name), Sense::click_and_drag());
     let sign = if invert { 1.0 } else { -1.0 };
     drag_control(ui, setter, id, &response, |d| sign * d.y / (travel * g.k));
     if response.hovered() {
@@ -1123,7 +1124,7 @@ fn slider(ui: &mut Ui, g: &Grid, setter: &Setter, gui: &mut GuiState, id: ParamI
 
     let (r0, r1) = (x0 + 6.0, x1 - 5.0);
     let width = r1 - r0;
-    let response = ui.interact(g.rect(r0 - 8.0, SLIDER_Y - 11.0, r1 + 8.0, SLIDER_Y + 11.0), ui.id().with(("slider", name)), Sense::click_and_drag());
+    let response = ui.interact(g.rect(r0 - 8.0, SLIDER_Y - 11.0, r1 + 8.0, SLIDER_Y + 11.0), ui.scope_id().with(("slider", name)), Sense::click_and_drag());
     drag_control(ui, setter, id, &response, |d| d.x / (width * g.k));
     if response.clicked() && !response.double_clicked() {
         if let Some(p) = response.interact_pointer_pos() {
@@ -1233,7 +1234,7 @@ fn checkbox(ui: &mut Ui, g: &Grid, on: bool, x: f32, name: &str, tip: &str) -> b
     let y = FOOTER_Y;
     let label = painter.layout_no_wrap(name.to_owned(), g.font("regular", 13.0), ink::TEXT);
     let width = 14.0 + 8.0 + label.size().x / g.k;
-    let response = ui.interact(g.rect(x - 3.0, y - 11.0, x + width + 3.0, y + 11.0), ui.id().with(("check", name)), Sense::click());
+    let response = ui.interact(g.rect(x - 3.0, y - 11.0, x + width + 3.0, y + 11.0), ui.scope_id().with(("check", name)), Sense::click());
     let clicked = response.clicked();
     let on = on != clicked;
     let square = g.rect(x, y - 7.0, x + 14.0, y + 7.0);
@@ -1291,7 +1292,7 @@ fn preset_menu(ctx: &egui::Context, g: &Grid, setter: &Setter, gui: &mut GuiStat
     let current = setter.params.preset();
     let values = setter.params.values();
     let mut close = false;
-    let area = Area::new(Id::new("preset-menu")).order(Order::Foreground).fixed_pos(g.p(x0, top)).show(ctx, |ui| {
+    let area = Area::new(Id::unique("preset-menu")).order(Order::Foreground).fixed_pos(g.p(x0, top)).show(ctx, |ui| {
         ui.set_min_size(g.v(x1 - x0, height));
         let painter = ui.painter().clone();
         let frame = g.rect(x0, top, x1, top + height);
@@ -1300,7 +1301,7 @@ fn preset_menu(ctx: &egui::Context, g: &Grid, setter: &Setter, gui: &mut GuiStat
         painter.rect_stroke(frame, 5.0 * g.k, g.stroke(1.0, Color32::from_rgb(0x2C, 0x2C, 0x2C)), StrokeKind::Inside);
         let item = |ui: &mut Ui, key: (&str, usize), text: &str, selected: bool, y: f32| -> (Response, Rect) {
             let rect = g.rect(x0 + 4.0, y, x1 - 4.0, y + row);
-            let response = ui.interact(rect, ui.id().with(key), Sense::click());
+            let response = ui.interact(rect, ui.scope_id().with(key), Sense::click());
             if response.hovered() {
                 painter.rect_filled(rect, 3.0 * g.k, Color32::from_rgb(0x20, 0x20, 0x20));
                 ui.ctx().set_cursor_icon(CursorIcon::PointingHand);
@@ -1333,7 +1334,7 @@ fn preset_menu(ctx: &egui::Context, g: &Grid, setter: &Setter, gui: &mut GuiStat
             let confirming = gui.confirm_delete.as_deref() == Some(name.as_str());
             let width = if confirming { 52.0 } else { 18.0 };
             let del = Rect::from_min_max(pos2(rect.max.x - (width + 4.0) * g.k, rect.min.y), pos2(rect.max.x - 4.0 * g.k, rect.max.y));
-            let del_response = ui.interact(del, ui.id().with(("delete", i)), Sense::click());
+            let del_response = ui.interact(del, ui.scope_id().with(("delete", i)), Sense::click());
             if response.hovered() || del_response.hovered() || confirming {
                 if confirming {
                     g.text(&painter, g.base_x(del.max.x), g.base_y(rect.center().y), Align2::RIGHT_CENTER, "Delete?", "medium", 11.5, ink::RED);
@@ -1365,7 +1366,7 @@ fn preset_menu(ctx: &egui::Context, g: &Grid, setter: &Setter, gui: &mut GuiStat
         match gui.naming.as_mut() {
             Some((text, fresh)) => {
                 let rect = g.rect(x0 + 26.0, y + 3.0, x1 - 12.0, y + row - 3.0);
-                let field = TextEdit::singleline(text).font(g.font("regular", 13.0)).text_color(ink::TEXT).frame(false).char_limit(32).hint_text("Name, then Enter");
+                let field = TextEdit::singleline(text).font(g.font("regular", 13.0)).text_color(ink::TEXT).frame(egui::Frame::NONE).char_limit(32).hint_text("Name, then Enter");
                 let response = ui.put(rect, field);
                 painter.line_segment([pos2(rect.min.x, rect.max.y), pos2(rect.max.x, rect.max.y)], g.stroke(1.0, ink::AUX));
                 if *fresh {
@@ -1423,9 +1424,10 @@ mod tests {
         let screen = Rect::from_min_size(Pos2::ZERO, vec2(WIDTH as f32, HEIGHT as f32));
         for events in steps {
             let input = egui::RawInput { screen_rect: Some(screen), events, ..Default::default() };
-            let _ = ctx.run(input, |ctx| {
-                frame(ctx, &mut gui, &shared, &NoHost);
-            });
+            // These interaction tests have no GPU consuming texture uploads.
+            ctx.run_ui(input, |ui| {
+                frame(ui, &mut gui, &shared, &NoHost);
+            }).textures_delta.clear();
         }
         (shared, gui)
     }

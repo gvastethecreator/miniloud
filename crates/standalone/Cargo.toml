@@ -6,10 +6,11 @@ publish = false
 license-file = "../../LICENSE.md"
 
 [dependencies]
+baseview = "0.4"
 cpal = "0.18"
 miniloud-batch = { path = "../batch" }
 miniloud-core = { path = "../core" }
 miniloud-dsp = { path = "../dsp" }
 miniloud-ui = { path = "../ui", features = ["default-fonts"] }
-rfd = "0.17.2"
+rfd = "0.18"
 rtrb = "0.4"

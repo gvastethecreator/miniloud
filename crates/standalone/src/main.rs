@@ -22,7 +22,7 @@ use miniloud_core::engine::{LoudnessWorker, Shared};
 use miniloud_core::folders;
 use miniloud_core::params::ParamId;
 use miniloud_ui::editor::{ink, EditorHost};
-use miniloud_ui::egui::{self, Align, ComboBox, Frame, Layout, Margin, RichText, TopBottomPanel};
+use miniloud_ui::egui::{self, Align, ComboBox, Frame, Layout, Margin, RichText, Panel};
 use miniloud_ui::gui;
 
 use audio::{Audio, Status};
@@ -100,10 +100,10 @@ impl App {
     }
 
     /// The bar below the editor: input and output devices, then the sample rate or the problem.
-    fn bar(&mut self, ctx: &egui::Context) {
-        self.batch.show(ctx, &self.shared);
+    fn bar(&mut self, ui: &mut egui::Ui) {
+        self.batch.show(ui.ctx(), &self.shared);
         let frame = Frame::NONE.fill(ink::SURFACE).inner_margin(Margin::symmetric(14, 0));
-        TopBottomPanel::bottom("audio").exact_height(BAR_HEIGHT as f32).frame(frame).show_separator_line(false).show(ctx, |ui| {
+        Panel::bottom("audio").exact_size(BAR_HEIGHT as f32).frame(frame).show_separator_line(false).show(ui, |ui| {
             ui.painter().hline(ui.max_rect().x_range(), ui.max_rect().top(), egui::Stroke::new(1.0_f32, ink::SEPARATOR));
             ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
                 let mut changed = false;
@@ -183,6 +183,9 @@ fn settings_path() -> Option<PathBuf> {
 }
 
 fn main() {
+    // SAFETY: this executable owns its only window backend. Never set process DPI from a plugin.
+    unsafe { baseview::assume_standalone_in_process() };
+
     let shared = Arc::new(Shared::default());
     let (mut input, mut output) = (None, None);
     if let Some(text) = settings_path().and_then(|path| std::fs::read_to_string(path).ok()) {
@@ -210,7 +213,7 @@ fn main() {
     app.borrow_mut().restart();
 
     let bar_app = app.clone();
-    gui::run_window(shared, Box::new(Host), BAR_HEIGHT, move |ctx| bar_app.borrow_mut().bar(ctx));
+    gui::run_window(shared, Box::new(Host), BAR_HEIGHT, move |ui| bar_app.borrow_mut().bar(ui));
 
     let mut app = app.borrow_mut();
     app.batch.stop();

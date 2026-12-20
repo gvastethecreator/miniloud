@@ -83,7 +83,7 @@ impl Window {
     pub fn open_editor(&mut self) {
         if self.editor.is_none() {
             let host = (self.make_host)(self.hwnd, self.scale);
-            self.editor = Some(Editor::open(self.hwnd as *mut c_void, self.shared.clone(), host, self.scale));
+            self.editor = Editor::open(self.hwnd as *mut c_void, self.shared.clone(), host, self.scale);
         }
     }
 

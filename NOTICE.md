@@ -11,7 +11,7 @@ Copyright (c) 2026 GVASTE (https://github.com/gvastethecreator)
 | Component | Used in | License |
 |---|---|---|
 | [Inter](https://rsms.me/inter/) (subsets of Regular, Medium, SemiBold) | Plugin and app interface | SIL Open Font License 1.1 (`crates/ui/assets/fonts/OFL.txt`) |
-| egui default fonts (Ubuntu Light, Hack, Noto Emoji, emoji-icon-font) | File labels outside the editor font subset; included in combined bundles | Font notices and licenses reproduced below |
+| egui default fonts (Ubuntu Light, Hack, Noto Emoji, emoji-icon-font and its egui-icons subset) | File labels outside the editor font subset; included in combined bundles | Font notices and licenses reproduced below |
 | [Symphonia](https://github.com/pdeljanov/Symphonia) (unmodified) | Standalone app: audio file decoding | Mozilla Public License 2.0 |
 | Other Rust crates (egui, egui-baseview, baseview, cpal, vst3, clap-sys, rtrb, hound, flacenc, lofty, crc32fast, rfd, png, windows-sys, winapi and their dependencies) | All builds | MIT, Apache-2.0, Zlib, BSD, ISC or BSL-1.0 (see each crate) |
 
@@ -25,7 +25,7 @@ only to identify the software that was measured.
 
 ## egui default font notices
 
-These unmodified fonts are supplied by `epaint_default_fonts` 0.31.1.
+These unmodified fonts are supplied by `epaint_default_fonts` 0.37.0.
 The following license texts are copied from that pinned package.
 
 ### UFL.txt

@@ -9,9 +9,9 @@ license-file = "../../LICENSE.md"
 crc32fast = "1.5.0"
 flacenc = "0.5.1"
 hound = "3.5.1"
-lofty = "0.25.4"
+lofty = "0.26"
 miniloud-dsp = { path = "../dsp" }
 symphonia = { version = "0.6.1", default-features = false, features = ["flac", "mp3", "wav", "aiff", "pcm", "isomp4", "aac", "alac", "vorbis", "ogg"] }
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.61", features = ["Win32_Storage_FileSystem"] }
+windows-sys = { version = "0.101", features = ["Win32_Storage_FileSystem"] }

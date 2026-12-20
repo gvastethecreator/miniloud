@@ -638,10 +638,14 @@ unsafe extern "C" fn gui_set_scale(plugin: *const clap_plugin, scale: f64) -> bo
     // The window moved to a monitor with another scale. The editor's scale is fixed when it opens,
     // so reopen it at the new scale and ask the host for the matching size.
     if let Some(old) = old {
+        let visible = this.shared.editor.open.load(Ordering::Relaxed);
         drop(old);
         let mut main = this.main();
         let parent = main.parent as *mut c_void;
-        open_editor(this, &mut main, parent);
+        if !open_editor(this, &mut main, parent) { return false; }
+        if visible && !main.editor.as_ref().is_some_and(|editor| editor.set_visible(true)) {
+            return false;
+        }
         drop(main);
         let (w, h) = gui::physical(gui::constrain(this.shared.editor.size()), scale);
         if let Some(request) = this.host_gui.as_ref().and_then(|g| g.request_resize) {
@@ -694,14 +698,14 @@ unsafe extern "C" fn gui_set_parent(plugin: *const clap_plugin, window: *const c
     let parent = (*window).specific.win32;
     let mut main = this.main();
     main.parent = parent as usize;
-    open_editor(this, &mut main, parent);
-    true
+    open_editor(this, &mut main, parent)
 }
 
 /// Opens the editor in `parent` at the current scale.
-fn open_editor(this: &Instance, main: &mut Main, parent: *mut c_void) {
+fn open_editor(this: &Instance, main: &mut Main, parent: *mut c_void) -> bool {
     let host = ClapEditorHost { host: this.host, host_params: this.host_params, host_gui: this.host_gui, edits: this.edits.clone(), scale: main.scale };
-    main.editor = Some(Editor::open(parent, this.shared.clone(), Box::new(host), main.scale));
+    main.editor = Editor::create(parent, this.shared.clone(), Box::new(host), main.scale);
+    main.editor.is_some()
 }
 
 unsafe extern "C" fn gui_set_transient(_plugin: *const clap_plugin, _window: *const clap_window) -> bool {
@@ -710,12 +714,12 @@ unsafe extern "C" fn gui_set_transient(_plugin: *const clap_plugin, _window: *co
 
 unsafe extern "C" fn gui_suggest_title(_plugin: *const clap_plugin, _title: *const c_char) {}
 
-unsafe extern "C" fn gui_show(_plugin: *const clap_plugin) -> bool {
-    true
+unsafe extern "C" fn gui_show(plugin: *const clap_plugin) -> bool {
+    Instance::from(plugin).main().editor.as_ref().is_some_and(|editor| editor.set_visible(true))
 }
 
-unsafe extern "C" fn gui_hide(_plugin: *const clap_plugin) -> bool {
-    true
+unsafe extern "C" fn gui_hide(plugin: *const clap_plugin) -> bool {
+    Instance::from(plugin).main().editor.as_ref().is_some_and(|editor| editor.set_visible(false))
 }
 
 /// The editor's link to a CLAP host (UI thread).

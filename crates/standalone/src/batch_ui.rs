@@ -137,7 +137,7 @@ fn display_name(root: Option<&Path>, file: &Path) -> String {
 fn line(ui: &egui::Ui, text: &str, size: f32, color: Color32, width: f32) -> Arc<egui::Galley> {
     let mut job = LayoutJob::single_section(text.to_owned(), TextFormat::simple(FontId::proportional(size), color));
     job.wrap = TextWrapping::truncate_at_width(width.max(10.0));
-    ui.fonts(|f| f.layout_job(job))
+    ui.fonts_mut(|f| f.layout_job(job))
 }
 
 #[derive(Clone, Copy)]
@@ -320,11 +320,11 @@ impl BatchPanel {
             return;
         }
         let frame = Frame::NONE.fill(ink::SURFACE).stroke(egui::Stroke::new(1.0_f32, ink::SEPARATOR)).inner_margin(Margin::same(18)).corner_radius(6);
-        Modal::new(Id::new("batch")).frame(frame).backdrop_color(egui::Color32::from_black_alpha(170)).show(ctx, |ui| {
-            ui.set_width(WIDTH.min(ctx.screen_rect().width() - 48.0).max(280.0));
+        Modal::new(Id::unique("batch")).frame(frame).backdrop_color(egui::Color32::from_black_alpha(170)).show(ctx, |ui| {
+            ui.set_width(WIDTH.min(ctx.content_rect().width() - 48.0).max(280.0));
             // An Area starts at 400 pt high; set the available body explicitly so its
             // scrolling content can use the window instead of inheriting that limit.
-            ui.set_height((ctx.screen_rect().height() - 96.0).max(160.0));
+            ui.set_height((ctx.content_rect().height() - 96.0).max(160.0));
             ui.spacing_mut().item_spacing = egui::vec2(8.0, 8.0);
             ui.spacing_mut().scroll = egui::style::ScrollStyle::solid();
             ui.horizontal(|ui| {
@@ -336,7 +336,7 @@ impl BatchPanel {
                 });
             });
             ScrollArea::vertical().id_salt("batch-body").auto_shrink([false, false]).scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysVisible)
-                .max_height((ctx.screen_rect().height() - 100.0).max(160.0)).show(ui, |ui| {
+                .max_height((ctx.content_rect().height() - 100.0).max(160.0)).show(ui, |ui| {
                 if self.run.is_some() { self.progress(ui); }
                 else { self.setup(ui, shared); }
             });

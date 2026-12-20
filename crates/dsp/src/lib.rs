@@ -11,7 +11,7 @@
 //! samples and subtracted (`window::Projection`), so every limit is met exactly and nothing else
 //! moves.
 //!
-//! Release: short (3 ms by default), so the gain dips only around each peak and moves nothing else.
+//! Release: short (2 ms by default), so the gain dips only around each peak and moves nothing else.
 //! Slower gain motion (10-100 ms) measured as audible distortion on music at equal loudness; a slow
 //! release stage that held part of the reduction was removed for that reason.
 //!

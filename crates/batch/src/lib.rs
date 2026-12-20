@@ -400,9 +400,7 @@ fn render(src: &Path, dest: File, format: Format, settings: Settings, cancel: &A
         }
         sink.write(&mut planes[..channels]).map_err(failed)?;
         output_meter.push(&planes[..channels]);
-        if let Some(share) = stream.share_read() {
-            progress(share);
-        }
+        stream.source.report_progress(progress);
     }
     sink.finish().map_err(failed)?;
     Ok(stream.report(output_meter.finish()))
@@ -411,19 +409,16 @@ fn render(src: &Path, dest: File, format: Format, settings: Settings, cancel: &A
 /// Measures a file without changing it. `progress` gets the share of the file read so far.
 pub fn analyze(path: &Path, cancel: &AtomicBool, progress: &dyn Fn(f32)) -> Result<Levels, Problem> {
     let mut source = Source::open(path)?;
-    let (channels, total) = (source.channels, source.frames);
+    let channels = source.channels;
     let mut meter = Meter::new(source.rate, channels);
     let mut planar: [Vec<f32>; 2] = [Vec::new(), Vec::new()];
-    let mut read = 0u64;
     while let Some(block) = source.next_block()? {
         if cancel.load(Ordering::Relaxed) {
             return Err(Problem::Cancelled);
         }
-        read += deinterleave(block, channels, &mut planar) as u64;
+        deinterleave(block, channels, &mut planar);
         meter.push(&planar[..channels]);
-        if let Some(share) = share(read, total) {
-            progress(share);
-        }
+        source.report_progress(progress);
     }
     Ok(meter.finish())
 }
@@ -442,9 +437,9 @@ pub const MEMORY_LIMIT: u64 = 256 << 20;
 /// the frames the container declares or, when it does not say, as the decoding goes.
 fn decode(path: &Path, limit: u64, cancel: &AtomicBool, progress: &dyn Fn(f32)) -> Result<Option<Audio>, Problem> {
     let mut source = Source::open(path)?;
-    let (channels, total) = (source.channels, source.frames);
+    let channels = source.channels;
     let bytes = |frames: u64| frames * channels as u64 * 4;
-    if total.is_some_and(|t| bytes(t) > limit) {
+    if source.frames.is_some_and(|t| bytes(t) > limit) {
         return Ok(None);
     }
     let mut planar = vec![Vec::new(); channels];
@@ -455,12 +450,10 @@ fn decode(path: &Path, limit: u64, cancel: &AtomicBool, progress: &dyn Fn(f32)) 
         for (c, plane) in planar.iter_mut().enumerate() {
             plane.extend(block.iter().skip(c).step_by(channels));
         }
-        if bytes(planar[0].len() as u64) > limit {
+        if bytes(source.decoded) > limit {
             return Ok(None);
         }
-        if let Some(share) = share(planar[0].len() as u64, total) {
-            progress(share);
-        }
+        source.report_progress(progress);
     }
     Ok(Some(Audio { planar, rate: source.rate }))
 }
@@ -515,10 +508,9 @@ impl Audio {
 fn limit_stream(path: &Path, settings: Settings, cancel: &AtomicBool, progress: &dyn Fn(f32)) -> Result<Levels, Problem> {
     let settings = Settings { bypass: false, delta: false, level_match: false, ..settings };
     let mut source = Source::open(path)?;
-    let (channels, total) = (source.channels, source.frames);
+    let channels = source.channels;
     let mut limited = Limited::new(source.rate, channels, settings);
     let mut meter = Meter::new(source.rate, channels);
-    let mut read = 0u64;
     while let Some(block) = source.next_block()? {
         if cancel.load(Ordering::Relaxed) {
             return Err(Problem::Cancelled);
@@ -526,10 +518,7 @@ fn limit_stream(path: &Path, settings: Settings, cancel: &AtomicBool, progress: 
         let frames = deinterleave(block, channels, &mut limited.planar);
         let from = limited.run(frames);
         meter.push(&limited.output(from)[..channels]);
-        read += frames as u64;
-        if let Some(share) = share(read, total) {
-            progress(share);
-        }
+        source.report_progress(progress);
     }
     limited.finish(&mut meter);
     Ok(meter.finish())
@@ -648,11 +637,6 @@ fn search(input_lufs: f32, settings: Settings, target_lufs: f32, tolerance: f32,
         drive = if next.is_finite() { next.clamp(min, max) } else { (min + max) / 2.0 };
     }
     Ok(Match { drive_db: best.0, lufs: best.1 + target_lufs, reached: false, passes: tried.len() })
-}
-
-/// The share of `total` frames that `read` is, when the total is known.
-fn share(read: u64, total: Option<u64>) -> Option<f32> {
-    total.filter(|&t| t > 0).map(|t| (read as f64 / t as f64).min(1.0) as f32)
 }
 
 /// Splits an interleaved block into `planar`; returns the frame count.
@@ -811,6 +795,12 @@ pub struct Source {
 }
 
 impl Source {
+    fn report_progress(&self, progress: &dyn Fn(f32)) {
+        if let Some(total) = self.frames.filter(|&t| t > 0) {
+            progress((self.decoded as f64 / total as f64).min(1.0) as f32);
+        }
+    }
+
     /// Opens `path`. The MPEG reader can lock onto junk ahead of the audio (left behind by some
     /// taggers) and mistake it for another MPEG layer; then the file is opened again from its first
     /// real Layer III frame (tags are copied separately, so none are lost).
@@ -909,11 +899,6 @@ impl Stream {
             input: Meter::new(rate, channels),
             ended: false,
         })
-    }
-
-    /// The share of the source read so far, when its length is known.
-    fn share_read(&self) -> Option<f32> {
-        share(self.source.decoded, self.source.frames)
     }
 
     fn report(self, output: Levels) -> Report {
@@ -1379,42 +1364,45 @@ mod tests {
         let cancel = AtomicBool::new(false);
         let quiet = |_: f32| {};
 
-        for (bits, format) in [(16, Format::Flac), (16, Format::Wav), (16, Format::Aiff), (24, Format::Flac), (24, Format::Wav), (24, Format::Aiff)] {
+        for bits in [16, 24] {
             let (src, tone) = source(&dir, bits);
-            let out = dir.join(format!("export-{format:?}-{bits}"));
-            let plan = Plan { root: dir.clone(), files: vec![src.clone()], mode: Mode::Export(out.clone()), format, keep_tags: true };
-            let report = process(&plan, &src, settings, &cancel, &quiet).unwrap_or_else(|p| panic!("{format:?}: {p}"));
-            let dest = destination(&plan, &src);
-            let (left, rate) = decode_left(&dest);
-            assert_eq!((left.len(), rate), (tone.len(), 48000), "{format:?}: length and rate");
-            // Below the threshold the limiter only applies the output gain: same samples, no shift.
-            let error = left.iter().zip(&tone).skip(2000).map(|(y, x)| (y - x * gain).abs()).fold(0.0f32, f32::max);
-            assert!(error < 1e-4, "{format:?}: misaligned or changed, error {error}");
-            assert_eq!(title(&dest).as_deref(), Some("Test Title"), "{format:?}: tag");
-            // The report measured the source and the output: 1 dB apart, no reduction.
-            assert!((report.input.integrated_lufs - report.output.integrated_lufs - 1.0).abs() < 0.1, "{format:?}: {report:?}");
-            assert!(report.reduction_db < 0.01, "{format:?}: reduction {}", report.reduction_db);
-            assert_eq!(report.output.frames, tone.len() as u64, "{format:?}: frames measured");
-            assert_eq!(report.output, analyze(&dest, &cancel, &quiet).unwrap(), "{format:?}/{bits}: report matches written PCM");
-            if format == Format::Flac && bits == 16 {
-                use lofty::prelude::*;
-                let mut comments = lofty::ogg::tag::VorbisComments::default();
-                comments.set_title("Test Title".into());
-                comments.insert("BPM".into(), "123.45".into());
-                comments.insert("DJ_CUSTOM".into(), "keep this cue note".into());
-                comments.save_to_path(&dest, lofty::config::WriteOptions::default()).unwrap();
-                let copied = dir.join("native-tags.flac");
-                fs::copy(&dest, &copied).unwrap();
-                copy_tags(&dest, &copied).unwrap();
-                let native = lofty::flac::FlacFile::read_from(&mut File::open(&copied).unwrap(), lofty::config::ParseOptions::new()).unwrap();
-                assert_eq!(native.vorbis_comments().unwrap().get("BPM"), Some("123.45"));
-                assert_eq!(native.vorbis_comments().unwrap().get("DJ_CUSTOM"), Some("keep this cue note"));
-                copy_tags(&dest, &src).unwrap();
-                let saved = lofty::read_from_path(&src).unwrap();
-                let id3 = lofty::id3::v2::Id3v2Tag::from(saved.tag(lofty::tag::TagType::Id3v2).unwrap().clone());
-                assert_eq!(id3.get_user_text("BPM"), Some("123.45"));
-                assert_eq!(id3.get_user_text("DJ_CUSTOM"), Some("keep this cue note"));
-                assert_eq!(id3.title().as_deref(), Some("Test Title"));
+            // FLAC goes last because its tag round trip writes back to the source.
+            for format in [Format::Wav, Format::Aiff, Format::Flac] {
+                let out = dir.join(format!("export-{format:?}-{bits}"));
+                let plan = Plan { root: dir.clone(), files: vec![src.clone()], mode: Mode::Export(out.clone()), format, keep_tags: true };
+                let report = process(&plan, &src, settings, &cancel, &quiet).unwrap_or_else(|p| panic!("{format:?}: {p}"));
+                let dest = destination(&plan, &src);
+                let (left, rate) = decode_left(&dest);
+                assert_eq!((left.len(), rate), (tone.len(), 48000), "{format:?}: length and rate");
+                // Below the threshold the limiter only applies the output gain: same samples, no shift.
+                let error = left.iter().zip(&tone).skip(2000).map(|(y, x)| (y - x * gain).abs()).fold(0.0f32, f32::max);
+                assert!(error < 1e-4, "{format:?}: misaligned or changed, error {error}");
+                assert_eq!(title(&dest).as_deref(), Some("Test Title"), "{format:?}: tag");
+                // The report measured the source and the output: 1 dB apart, no reduction.
+                assert!((report.input.integrated_lufs - report.output.integrated_lufs - 1.0).abs() < 0.1, "{format:?}: {report:?}");
+                assert!(report.reduction_db < 0.01, "{format:?}: reduction {}", report.reduction_db);
+                assert_eq!(report.output.frames, tone.len() as u64, "{format:?}: frames measured");
+                assert_eq!(report.output, analyze(&dest, &cancel, &quiet).unwrap(), "{format:?}/{bits}: report matches written PCM");
+                if format == Format::Flac && bits == 16 {
+                    use lofty::prelude::*;
+                    let mut comments = lofty::ogg::tag::VorbisComments::default();
+                    comments.set_title("Test Title".into());
+                    comments.insert("BPM".into(), "123.45".into());
+                    comments.insert("DJ_CUSTOM".into(), "keep this cue note".into());
+                    comments.save_to_path(&dest, lofty::config::WriteOptions::default()).unwrap();
+                    let copied = dir.join("native-tags.flac");
+                    fs::copy(&dest, &copied).unwrap();
+                    copy_tags(&dest, &copied).unwrap();
+                    let native = lofty::flac::FlacFile::read_from(&mut File::open(&copied).unwrap(), lofty::config::ParseOptions::new()).unwrap();
+                    assert_eq!(native.vorbis_comments().unwrap().get("BPM"), Some("123.45"));
+                    assert_eq!(native.vorbis_comments().unwrap().get("DJ_CUSTOM"), Some("keep this cue note"));
+                    copy_tags(&dest, &src).unwrap();
+                    let saved = lofty::read_from_path(&src).unwrap();
+                    let id3 = lofty::id3::v2::Id3v2Tag::from(saved.tag(lofty::tag::TagType::Id3v2).unwrap().clone());
+                    assert_eq!(id3.get_user_text("BPM"), Some("123.45"));
+                    assert_eq!(id3.get_user_text("DJ_CUSTOM"), Some("keep this cue note"));
+                    assert_eq!(id3.title().as_deref(), Some("Test Title"));
+                }
             }
         }
 
