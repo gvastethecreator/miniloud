@@ -55,6 +55,11 @@ stress. With `--music`, the music checks decide the rate and mono results; synth
 reported separately. The scored comparison and its existing caches still use the FIR reference;
 a pass there does not establish compliance with the additional FFT check.
 
+Without music, MINILOUD 0.1.0 exceeds the ceiling on the full-band synthetic signal at
+44.1, 48, 96 and 192 kHz, in mono and at +40 dB input. The largest excess measured on
+Windows was 0.624 dB on the FFT meter at +40 dB input. The command exits with a failure
+when any check misses its limit.
+
 FFT interpolation assumes a periodic signal, so padding separates its end and start; it does not
 prove the limit of an infinitely extended reconstruction. The two newly failing music outputs were
 checked at 8x, 16x and 32x and with longer padding. Their excesses remained near 0.001 and 0.041 dB.
@@ -124,4 +129,4 @@ Other tools:
 - `python -m unittest mlbench.test_metrics`: checks the peak-selection regression in both reference meters.
 - `python -m mlbench.robustness`: sample rates, block sizes, mono, silence and extreme input for MINILOUD.
 - `python -m mlbench.probe PATH`: shows what a plugin's parameters display, to write its entry in `limiters.local.toml`.
-- `python -m mlbench.check_maps`: checks every limiter's parameter map at one setting.
+- `python -m mlbench.check_maps`: checks every available limiter's parameter map at one setting. It exits with an error if no plugins are available or any check raises an exception.

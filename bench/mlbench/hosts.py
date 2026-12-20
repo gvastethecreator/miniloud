@@ -6,14 +6,11 @@ import time
 import numpy as np
 import pedalboard
 
-from .limiters import SPECS, Spec
+from .limiters import Spec
 from .metrics import measure_latency
 from .signals import SR, noise
 
 BLOCK = 512
-
-# robustness.py drives MINILOUD's own parameters directly.
-MINILOUD_PATH = next(s.path for s in SPECS if s.ours)
 
 _NUMBER = re.compile(r"[-+−]?\d+(?:\.\d+)?")
 

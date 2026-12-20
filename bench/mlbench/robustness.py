@@ -10,7 +10,8 @@ from pathlib import Path
 import numpy as np
 import pedalboard
 
-from . import hosts, metrics as m, signals as s
+from . import metrics as m, signals as s
+from .limiters import MINILOUD
 
 CEILING = -1.0
 failures = []
@@ -23,7 +24,7 @@ def check(name, ok, detail):
 
 
 def plugin(drive_db=12.0, true_peak=True):
-    p = pedalboard.load_plugin(str(hosts.MINILOUD_PATH))
+    p = pedalboard.load_plugin(str(MINILOUD.path))
     p.parameters["threshold_db"].raw_value = (-drive_db + 30.0) / 30.0
     p.parameters["output_db"].raw_value = (CEILING + 30.0) / 30.0
     p.parameters["true_peak"].raw_value = float(true_peak)
