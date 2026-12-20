@@ -1,11 +1,22 @@
 import * as esbuild from "esbuild";
-import { mkdirSync } from "node:fs";
+import { prepareShader } from "@vgpu/wgsl/prepare";
+import { SHADE_IDS } from "../kit/js/modules/shade-variants.js";
+import { mkdirSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const ENTRY = join(ROOT, "kit", "js", "modules", "hero-shade.js");
 const OUTFILE = join(ROOT, "kit", "vendor", "hero-shade.js");
+
+function shaders(ext, prepare) {
+  const read = (name) => readFileSync(join(dirname(ENTRY), name + ext), "utf8");
+  const common = read("shade-common");
+  return Object.fromEntries(SHADE_IDS.map((id) => {
+    const source = common + "\n" + read("shades/" + id);
+    return [id, prepare(source, id + ext)];
+  }));
+}
 
 export async function bundleHeroShade() {
   mkdirSync(dirname(OUTFILE), { recursive: true });
@@ -20,7 +31,11 @@ export async function bundleHeroShade() {
     minify: true,
     legalComments: "none",
     logLevel: "warning",
-    loader: { ".wgsl": "text", ".glsl": "text" },
+    // vgpu validates shader metadata. Keep the compiler out of the browser.
+    define: {
+      __HERO_WGSL__: JSON.stringify(shaders(".wgsl", prepareShader)),
+      __HERO_GLSL__: JSON.stringify(shaders(".glsl", (source) => source)),
+    },
     conditions: ["browser", "import"],
     mainFields: ["browser", "module", "main"],
     banner: {

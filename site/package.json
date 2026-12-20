@@ -11,22 +11,20 @@
     "preview": "node scripts/preview.mjs"
   },
   "dependencies": {
-    "astro": "^7.2.4",
-    "yaml": "^2.9.0"
+    "astro": "^7.5.2",
+    "yaml": "^2.9.1"
   },
   "devDependencies": {
-    "@chenglou/pretext": "^0.0.8",
-    "@iconify-json/logos": "^1.2.15",
-    "@iconify-json/mdi": "^1.2.3",
+    "@chenglou/pretext": "^1.0.0",
     "@resvg/resvg-js": "^2.6.2",
+    "@vgpu/wgsl": "0.6.0",
     "esbuild": "^0.28.2",
-    "gsap": "^3.15.0",
-    "simple-icons": "^16.33.0",
-    "vgpu": "^0.3.1",
-    "wrangler": "4.147.0"
+    "gsap": "^3.15.1",
+    "vgpu": "^0.6.0",
+    "wrangler": "4.176.0"
   },
   "engines": {
-    "node": ">=22.12.0"
+    "node": ">=22.23.4"
   },
-  "packageManager": "pnpm@12.0.0"
+  "packageManager": "pnpm@12.30.1"
 }

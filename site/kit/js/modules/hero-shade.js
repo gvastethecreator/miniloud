@@ -1,47 +1,10 @@
 import { effect, frame, init, surface } from "vgpu";
 import { DEFAULT_SHADE, resolveShadeId, SHADE_IDS } from "./shade-variants.js";
 import { createGlBackend } from "./shade-webgl.js";
-import shadeCommon from "./shade-common.wgsl";
-import shadeCommonGlsl from "./shade-common.glsl";
-import flowWgsl from "./shades/flow.wgsl";
-import grainWgsl from "./shades/grain.wgsl";
-import liquidWgsl from "./shades/liquid.wgsl";
-import mistWgsl from "./shades/mist.wgsl";
-import speckleWgsl from "./shades/speckle.wgsl";
-import veilWgsl from "./shades/veil.wgsl";
-import flowGlsl from "./shades/flow.glsl";
-import grainGlsl from "./shades/grain.glsl";
-import liquidGlsl from "./shades/liquid.glsl";
-import mistGlsl from "./shades/mist.glsl";
-import speckleGlsl from "./shades/speckle.glsl";
-import veilGlsl from "./shades/veil.glsl";
 
-const BODIES = {
-  mist: mistWgsl,
-  grain: grainWgsl,
-  veil: veilWgsl,
-  liquid: liquidWgsl,
-  flow: flowWgsl,
-  speckle: speckleWgsl,
-};
-
-const GLSL_BODIES = {
-  mist: mistGlsl,
-  grain: grainGlsl,
-  veil: veilGlsl,
-  liquid: liquidGlsl,
-  flow: flowGlsl,
-  speckle: speckleGlsl,
-};
-
-export const SHADE_SOURCES = Object.fromEntries(
-  SHADE_IDS.map((id) => [id, `${shadeCommon}\n${BODIES[id]}`]),
-);
-
-export const SHADE_GLSL = Object.fromEntries(
-  SHADE_IDS.map((id) => [id, `${shadeCommonGlsl}\n${GLSL_BODIES[id]}`]),
-);
-
+const shaders = __HERO_WGSL__;
+export const SHADE_SOURCES = Object.fromEntries(SHADE_IDS.map((id) => [id, shaders[id].wgsl]));
+export const SHADE_GLSL = __HERO_GLSL__;
 export const SHADE_WGSL = SHADE_SOURCES[DEFAULT_SHADE];
 
 let gpuPromise = null;
@@ -140,7 +103,7 @@ async function createGpuBackend(canvas, { gpu, variant, params }) {
   const bag = { ...params, resolution: canvasSurface.size };
 
   async function compile(id) {
-    const next = effect(gpu, SHADE_SOURCES[id], {
+    const next = effect(gpu, shaders[id], {
       label: `hero-shade-${id}`,
       set: { params: bag },
     });
