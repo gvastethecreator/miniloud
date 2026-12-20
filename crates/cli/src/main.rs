@@ -17,7 +17,7 @@ use std::time::{Duration, Instant};
 use std::{fs, thread};
 
 use lexopt::prelude::*;
-use miniloud_batch::{self as batch, Format, Levels, Match, Mode, Plan, Problem, Step, DRIVE_RANGE};
+use miniloud_batch::{self as batch, Format, Levels, Match, Mode, Plan, Problem, Step, DRIVE_RANGE, TARGET_TOLERANCE};
 use miniloud_core::params::{preset_values, Kind, ParamId, Params, PRESETS};
 use miniloud_core::{folders, user_presets};
 use miniloud_dsp::{Settings, GUARD_OFF_DB};
@@ -26,8 +26,6 @@ use serde::Serialize;
 use term::{clock, cut_middle, db, pad, signed, ColorChoice, ProgressLine, Style};
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
-/// The target search stops within this of the target (LU).
-const TARGET_TOLERANCE: f32 = 0.05;
 /// Widest file name shown in a result line.
 const NAME_CHARS: usize = 44;
 const SUPPORTED: &str = "FLAC, WAV, AIFF, MP3, M4A and Ogg";
@@ -89,9 +87,9 @@ length, sample rate, channels, tags and cover art. Lossy sources (MP3, M4A, Ogg)
 exported with --out, as FLAC.
 
 Where the results go (one is required):
-      --out DIR            Processed copies under DIR, keeping the folder structure
+      --out DIR            New copies under DIR, keeping the folder structure. Existing outputs block the batch.
       --in-place           Replace the originals (FLAC, WAV and AIFF; the rest is skipped)
-      --backup DIR         With --in-place: copy each original under DIR first
+      --backup DIR         With --in-place: verify backups under DIR. Keep each .miniloud receipt.
       --no-backup          With --in-place: replace with no copy (no way back)
 
 Settings (default: the Balanced preset with no drive):
@@ -882,6 +880,18 @@ fn process(parser: lexopt::Parser) -> Cli<i32> {
     }
 
     let cancel = &interrupt::CANCEL;
+    if let Err(problem) = batch::validate(jobs.iter().map(|j| (j.plan.as_ref(), j.src.as_path())), cancel) {
+        let error = format!("Batch stopped before writing. {problem}");
+        if json {
+            for job in &jobs {
+                let status = if problem == Problem::Cancelled { "cancelled" } else { "failed" };
+                show(Processed { input: job.src.display().to_string(), status, error: Some(error.clone()), ..Default::default() }, &job.label);
+            }
+        } else {
+            eprintln!("{error}");
+        }
+        return Ok(if problem == Problem::Cancelled { interrupt::EXIT_CODE } else { 1 });
+    }
     let replacing = !matches!(mode, Mode::Export(_));
     let work = |i: usize, stage: &dyn Fn(String)| -> Processed {
         let job = &jobs[i];

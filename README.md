@@ -16,7 +16,10 @@ process whole folders of audio files.
 - **Low latency.** 1.3 ms at 48 kHz with the default look-ahead (0.75 ms).
 - **Honest monitoring.** Listen to what the limiter removes (delta), or compare with bypass at the same loudness (match).
 - **Batch processing** (standalone app). Process a file or a folder in place, with backups, or export to another
-  folder or format. Select a file in the queue to see its waveform and processing progress. Output is lossless
+  folder or format. Use **Target loudness per file** to set a LUFS goal instead of a fixed drive. This mode
+  searches one track at a time with 0 to 30 dB of drive. A **Miss** marks a result more than 0.05 LU from
+  the goal. USB processing and compatibility conversion are separate modes.
+  Select a file in the queue to see its waveform and processing progress. Output is lossless
   (WAV, AIFF, FLAC); the waveform is an overview, not a player.
 - **CDJ USB processing** (standalone app). Choose the root of a VirtualDJ/rekordbox export. Make a processed copy,
   back up and verify the complete export before replacement, or confirm replacement without backup. Close
@@ -84,6 +87,18 @@ miniloud-cli process "D:\music\set" -r --preset "DJ Master" --target-lufs -8 --i
 one JSON object per file; exit codes are 0 (all done), 1 (some skipped or failed), 2 (usage error)
 and 130 (cancelled). Originals are only replaced with `--in-place` and an explicit `--backup DIR` or
 `--no-backup`. `skills/miniloud/SKILL.md` is a ready-made skill that teaches an AI agent to use it.
+
+### Protecting originals
+
+The app and CLI check batch paths before processing. List each source once. Give each file a separate
+output or backup path. Existing exports block the batch. Use a new folder when changing output formats.
+A dry run checks paths and existing backups without writing audio. Folder scans skip links and junctions.
+
+Keep each backup with its adjacent `.miniloud` receipt. MINILOUD compares new copies byte for byte.
+On later runs it checks the source path, lengths and checksums of the oldest copy and the last result.
+If a receipt is missing or the files changed, choose a fresh backup folder. A failed or interrupted run
+can also require a new folder. Completed files stay processed. If a lossless file has a known frame count,
+MINILOUD rejects a mismatch before replacing that file.
 
 ## Build from source
 

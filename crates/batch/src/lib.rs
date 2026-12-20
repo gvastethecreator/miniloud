@@ -17,6 +17,9 @@
 //! Decoding covers FLAC, WAV, AIFF, MP3, M4A (AAC / ALAC) and Ogg Vorbis. Output is lossless only
 //! (FLAC, WAV, AIFF); lossy files can be exported but not replaced in place.
 
+mod files;
+pub use files::{plain, publish_new, validate, verified_copy};
+
 use std::fmt;
 use std::fs::{self, File};
 use std::io::{self, BufWriter, Seek, SeekFrom, Write};
@@ -28,7 +31,6 @@ use std::thread::{self, JoinHandle};
 use miniloud_dsp::{Limiter, LoudnessMeter, Settings, TruePeakMeter};
 use symphonia::core::audio::GenericAudioBufferRef;
 use symphonia::core::codecs::audio::{AudioCodecId, AudioDecoder, AudioDecoderOptions};
-use symphonia::core::errors::Error as DecodeError;
 use symphonia::core::formats::probe::Hint;
 use symphonia::core::formats::{FormatOptions, FormatReader, TrackType};
 use symphonia::core::io::MediaSourceStream;
@@ -96,6 +98,7 @@ pub struct Progress {
     pub failed: AtomicUsize,
     pub cancel: AtomicBool,
     pub finished: AtomicBool,
+    pub plan_error: Mutex<Option<String>>,
     /// One state per file of the plan, in the same order.
     pub files: Mutex<Vec<FileState>>,
 }
@@ -112,6 +115,19 @@ pub enum FileState {
 }
 
 impl Progress {
+    /// Check all paths on the worker thread. Keep the queue intact when a plan is rejected.
+    pub fn prepare(&self, plan: &Plan, paths_for: impl Fn(&Plan, &Path) -> (PathBuf, PathBuf)) -> bool {
+        let jobs = plan.files.iter().map(|src| (plan, src.as_path()));
+        if let Err(problem) = files::validate_with(jobs, &self.cancel, paths_for) {
+            if problem != Problem::Cancelled {
+                *self.plan_error.lock().unwrap() = Some(problem.to_string());
+            }
+            self.finished.store(true, Ordering::Relaxed);
+            return false;
+        }
+        true
+    }
+
     fn set(&self, index: usize, state: FileState) {
         if let Some(slot) = self.files.lock().ok().as_mut().and_then(|files| files.get_mut(index)) {
             *slot = state;
@@ -202,11 +218,12 @@ pub fn scan(path: &Path, recursive: bool, skip: &[&Path]) -> Vec<PathBuf> {
         let Ok(entries) = fs::read_dir(dir) else { return };
         for entry in entries.flatten() {
             let path = entry.path();
-            if path.is_dir() {
+            let Ok(meta) = plain(&path) else { continue };
+            if meta.is_dir() {
                 if recursive && !skip.iter().any(|s| path.starts_with(s)) {
                     walk(&path, recursive, skip, out);
                 }
-            } else if is_audio(&path) {
+            } else if meta.is_file() && is_audio(&path) {
                 out.push(path);
             }
         }
@@ -266,15 +283,17 @@ pub fn backup(plan: &Plan, src: &Path) -> Option<PathBuf> {
 }
 
 /// Starts the batch on worker threads. The returned handle finishes when every worker has.
-pub fn start(plan: Plan, settings: Settings, progress: Arc<Progress>) -> JoinHandle<()> {
+pub fn start(plan: Plan, settings: Settings, target: Option<f32>, progress: Arc<Progress>) -> JoinHandle<()> {
     progress.total.store(plan.files.len(), Ordering::Relaxed);
     if let Ok(mut files) = progress.files.lock() {
         *files = vec![FileState::Waiting; plan.files.len()];
     }
-    let workers = thread::available_parallelism().map_or(1, |n| n.get().saturating_sub(1)).clamp(1, 8);
+    // A target search may hold MEMORY_LIMIT bytes of decoded audio. Only run one at a time.
+    let workers = if target.is_some() { 1 } else { thread::available_parallelism().map_or(1, |n| n.get().saturating_sub(1)).clamp(1, 8) };
     let plan = Arc::new(plan);
     let next = Arc::new(AtomicUsize::new(0));
     thread::spawn(move || {
+        if !progress.prepare(&plan, files::render_paths) { return; }
         let handles: Vec<_> = (0..workers)
             .map(|_| {
                 let (plan, next, progress) = (plan.clone(), next.clone(), progress.clone());
@@ -285,7 +304,20 @@ pub fn start(plan: Plan, settings: Settings, progress: Arc<Progress>) -> JoinHan
                     let i = next.fetch_add(1, Ordering::Relaxed);
                     let Some(src) = plan.files.get(i) else { break };
                     progress.set(i, FileState::Working(0.0));
-                    let result = process(&plan, src, settings, &progress.cancel, &|share| progress.set(i, FileState::Working(share)));
+                    let update = |share| progress.set(i, FileState::Working(share));
+                    let result = (|| {
+                        let mut settings = settings;
+                        let mut searched = 0.0;
+                        if let Some(target) = target.filter(|_| matches!(plan.mode, Mode::Export(_)) || is_lossless(src)) {
+                            let found = find_drive(src, settings, target, TARGET_TOLERANCE, &progress.cancel, &|step, share| {
+                                let stage = match step { Step::Decoding => 0, Step::Measuring => 1, Step::Pass(n) => n + 1 };
+                                update((stage as f32 + share) / (MAX_PASSES + 3) as f32);
+                            })?;
+                            settings.threshold_db = -found.drive_db;
+                            searched = (found.passes + 2) as f32 / (MAX_PASSES + 3) as f32;
+                        }
+                        process(&plan, src, settings, &progress.cancel, &|share| update(searched + share * (1.0 - searched)))
+                    })();
                     let (state, counter) = match result {
                         Ok(report) => (FileState::Done(report), &progress.done),
                         Err(Problem::Cancelled) => (FileState::Skipped("cancelled".into()), &progress.skipped),
@@ -316,29 +348,33 @@ pub fn process(plan: &Plan, src: &Path, settings: Settings, cancel: &AtomicBool,
     if replacing && !is_lossless(src) {
         return Err(Problem::Skipped("lossy files can only be exported (replacing would re-encode them)".into()));
     }
-    let dest = destination(plan, src);
+    let (dest, temp) = files::render_paths(plan, src);
     let format = if replacing { format_for(src, Format::Same) } else { format_for(src, plan.format) };
-    let ext = dest.extension().and_then(|e| e.to_str()).unwrap_or("").to_owned();
-    let stem = dest.file_stem().and_then(|s| s.to_str()).unwrap_or("out").to_owned();
-    let temp = dest.with_file_name(format!("{stem}{TEMP_MARK}.{ext}"));
     if let Some(parent) = dest.parent() {
         fs::create_dir_all(parent).map_err(failed)?;
     }
 
+    let before = if replacing { Some(plain(src)?) } else { None };
+    let file = File::create_new(&temp).map_err(|e| failed(format!("Cannot create {}: {e}", temp.display())))?;
     let result = (|| {
-        let report = render(src, &temp, format, settings, cancel, progress)?;
+        let report = render(src, file, format, settings, cancel, progress)?;
         if plan.keep_tags {
             copy_tags(src, &temp).map_err(Problem::Failed)?;
         }
+        files::check(cancel)?;
         if let Some(backup) = backup(plan, src) {
-            if !backup.exists() {
-                if let Some(parent) = backup.parent() {
-                    fs::create_dir_all(parent).map_err(failed)?;
-                }
-                fs::copy(src, &backup).map_err(|e| Problem::Failed(format!("backup: {e}")))?;
-            }
+            files::keep_backup(src, &backup, &temp, cancel)?;
         }
-        fs::rename(&temp, &dest).map_err(failed)?;
+        files::check(cancel)?;
+        if let Some(before) = before {
+            let now = plain(src)?;
+            if before.len() != now.len() || before.modified().ok() != now.modified().ok() {
+                return Err(failed("Source changed during processing. The original was kept."));
+            }
+            fs::rename(&temp, &dest).map_err(failed)?;
+        } else {
+            publish_new(&temp, &dest).map_err(failed)?;
+        }
         Ok(report)
     })();
     if result.is_err() {
@@ -348,7 +384,7 @@ pub fn process(plan: &Plan, src: &Path, settings: Settings, cancel: &AtomicBool,
 }
 
 /// Decodes `src`, limits it and writes `dest` in `format`.
-fn render(src: &Path, dest: &Path, format: Format, settings: Settings, cancel: &AtomicBool, progress: &dyn Fn(f32)) -> Result<Report, Problem> {
+fn render(src: &Path, dest: File, format: Format, settings: Settings, cancel: &AtomicBool, progress: &dyn Fn(f32)) -> Result<Report, Problem> {
     let mut stream = Stream::open(src, settings)?;
     let (channels, rate, output) = (stream.source.channels, stream.source.rate, stream.source.output);
     let mut sink: Box<dyn Sink> = match format {
@@ -522,6 +558,7 @@ pub enum Step {
 
 /// Drives the search covers (dB): the Threshold parameter's range, inverted.
 pub const DRIVE_RANGE: (f32, f32) = (0.0, 30.0);
+pub const TARGET_TOLERANCE: f32 = 0.05;
 const MAX_PASSES: usize = 10;
 /// A pass of the search: the drive tried and the loudness error it gave.
 type Point = (f32, f32);
@@ -768,6 +805,8 @@ pub struct Source {
     /// Frames the container declares, when it does.
     pub frames: Option<u64>,
     output: Output,
+    decoded: u64,
+    check_length: bool,
     interleaved: Vec<f32>,
 }
 
@@ -820,11 +859,11 @@ impl Source {
             (true, false, Some(bits)) if bits <= 16 => Output::Int(16),
             _ => Output::Int(24),
         };
-        Ok(Self { reader, codec, decoder, track, channels, rate, frames, output, interleaved: Vec::new() })
+        let check_length = is_lossless(path) && frames.is_some_and(|n| n > 0);
+        Ok(Self { reader, codec, decoder, track, channels, rate, frames, output, decoded: 0, check_length, interleaved: Vec::new() })
     }
 
-    /// The next decoded frames, interleaved; None at the end. A damaged packet is skipped, as
-    /// players do.
+    /// File processing must never silently skip a damaged audio packet.
     pub fn next_block(&mut self) -> Result<Option<&[f32]>, Problem> {
         loop {
             match self.reader.next_packet() {
@@ -834,14 +873,17 @@ impl Source {
                             return Err(Problem::Failed("the channel count changes inside the file".into()));
                         }
                         copy_interleaved(&buffer, &mut self.interleaved);
+                        self.decoded += (self.interleaved.len() / self.channels) as u64;
                         if !self.interleaved.is_empty() {
                             return Ok(Some(&self.interleaved));
                         }
                     }
-                    Err(DecodeError::DecodeError(_)) => continue,
                     Err(e) => return Err(failed(e)),
                 },
                 Ok(Some(_)) => continue,
+                Ok(None) if self.check_length && self.frames != Some(self.decoded) => {
+                    return Err(failed(format!("Incomplete audio: expected {} frames, decoded {}", self.frames.unwrap(), self.decoded)));
+                }
                 Ok(None) => return Ok(None),
                 Err(e) => return Err(failed(e)),
             }
@@ -855,7 +897,6 @@ struct Stream {
     limited: Limited,
     input: Meter,
     ended: bool,
-    read: u64,
 }
 
 impl Stream {
@@ -867,13 +908,12 @@ impl Stream {
             limited: Limited::new(rate, channels, settings),
             input: Meter::new(rate, channels),
             ended: false,
-            read: 0,
         })
     }
 
     /// The share of the source read so far, when its length is known.
     fn share_read(&self) -> Option<f32> {
-        share(self.read, self.source.frames)
+        share(self.source.decoded, self.source.frames)
     }
 
     fn report(self, output: Levels) -> Report {
@@ -893,7 +933,6 @@ impl Stream {
                 match self.source.next_block()? {
                     Some(block) => {
                         let frames = deinterleave(block, channels, &mut self.limited.planar);
-                        self.read += frames as u64;
                         self.input.push(&self.limited.planar[..channels]);
                         frames
                     }
@@ -1071,13 +1110,13 @@ struct WavSink {
 }
 
 impl WavSink {
-    fn create(path: &Path, channels: usize, rate: u32, output: Output) -> Result<Self, Problem> {
+    fn create(file: File, channels: usize, rate: u32, output: Output) -> Result<Self, Problem> {
         let (bits, sample_format, quantizer) = match output {
             Output::Int(bits) => (bits as u16, hound::SampleFormat::Int, Some(Quantizer::new(bits))),
             Output::Float => (32, hound::SampleFormat::Float, None),
         };
         let spec = hound::WavSpec { channels: channels as u16, sample_rate: rate, bits_per_sample: bits, sample_format };
-        let writer = hound::WavWriter::create(path, spec).map_err(failed)?;
+        let writer = hound::WavWriter::new(BufWriter::new(file), spec).map_err(failed)?;
         Ok(Self { writer, quantizer })
     }
 }
@@ -1119,8 +1158,8 @@ struct AiffSink {
 }
 
 impl AiffSink {
-    fn create(path: &Path, channels: usize, rate: u32, bits: u32) -> Result<Self, Problem> {
-        let mut file = BufWriter::new(File::create(path).map_err(failed)?);
+    fn create(file: File, channels: usize, rate: u32, bits: u32) -> Result<Self, Problem> {
+        let mut file = BufWriter::new(file);
         let header = aiff_header(channels, rate, bits, 0);
         file.write_all(&header).map_err(failed)?;
         Ok(Self { file, channels, bytes: bits as usize / 8, quantizer: Quantizer::new(bits), frames: 0 })
@@ -1199,14 +1238,14 @@ struct FlacSink {
 }
 
 impl FlacSink {
-    fn create(path: &Path, channels: usize, rate: u32, bits: u32) -> Result<Self, Problem> {
+    fn create(file: File, channels: usize, rate: u32, bits: u32) -> Result<Self, Problem> {
         use flacenc::error::Verify;
         let config = flacenc::config::Encoder::default().into_verified().map_err(|e| failed(format!("{e:?}")))?;
         let block = config.block_size;
         let mut info = flacenc::component::StreamInfo::new(rate as usize, channels, bits as usize).map_err(|e| failed(format!("{e:?}")))?;
         info.set_block_sizes(block, block).map_err(|e| failed(format!("{e:?}")))?;
         let buffer = (flacenc::source::FrameBuf::with_size(channels, block).map_err(|e| failed(format!("{e:?}")))?, flacenc::source::Context::new(bits as usize, channels));
-        let mut file = BufWriter::new(File::create(path).map_err(failed)?);
+        let mut file = BufWriter::new(file);
         file.write_all(&flac_header(&info)?).map_err(failed)?;
         Ok(Self { file, config, info, block, channels, buffer, pending: Vec::new(), quantizer: Quantizer::new(bits) })
     }
@@ -1383,11 +1422,23 @@ mod tests {
         let original = fs::read(&src).unwrap();
         let backup = dir.join("backup");
         let plan = Plan { root: dir.clone(), files: vec![src.clone()], mode: Mode::ReplaceWithBackup(backup.clone()), format: Format::Same, keep_tags: true };
+        let second = dir.join("second");
+        fs::create_dir(&second).unwrap();
+        let other = second.join("song.wav");
+        fs::copy(&src, &other).unwrap();
+        let other_plan = Plan { root: second, files: vec![other.clone()], ..plan.clone() };
+        let jobs = [(&plan, src.as_path()), (&other_plan, other.as_path())];
+        assert!(validate(jobs.into_iter(), &cancel).is_err(), "two inputs must not share a backup");
+        assert!(!backup.exists());
         assert!(process(&plan, &src, settings, &cancel, &quiet).is_ok());
         assert_eq!(fs::read(backup.join("song.wav")).unwrap(), original, "backup holds the original");
         assert_ne!(fs::read(&src).unwrap(), original, "the source was replaced");
         assert!(process(&plan, &src, settings, &cancel, &quiet).is_ok());
         assert_eq!(fs::read(backup.join("song.wav")).unwrap(), original, "an existing backup is never overwritten");
+        let processed = fs::read(&src).unwrap();
+        fs::write(backup.join("song.wav"), vec![0; original.len()]).unwrap();
+        assert!(process(&plan, &src, settings, &cancel, &quiet).is_err(), "reject a changed backup of the same size");
+        assert_eq!(fs::read(&src).unwrap(), processed);
         assert_eq!(title(&src).as_deref(), Some("Test Title"));
         let _ = fs::remove_dir_all(&dir);
     }
@@ -1410,7 +1461,10 @@ mod tests {
         assert_eq!(found, streamed, "memory and streamed searches agree");
         let out = dir.join("out");
         let plan = Plan { root: dir.clone(), files: vec![src.clone()], mode: Mode::Export(out), format: Format::Wav, keep_tags: false };
-        let report = process(&plan, &src, Settings { threshold_db: -found.drive_db, ..settings }, &cancel, &|_| {}).unwrap();
+        let progress = Arc::new(Progress::default());
+        start(plan.clone(), settings, Some(target), progress.clone()).join().unwrap();
+        let FileState::Done(report) = progress.files.lock().unwrap()[0].clone() else { panic!("target batch failed") };
+        assert_eq!(report.output, analyze(&destination(&plan, &src), &cancel, &|_| {}).unwrap());
         assert!((report.output.integrated_lufs - found.lufs).abs() < 0.02, "written {} vs searched {}", report.output.integrated_lufs, found.lufs);
         assert!(report.output.true_peak_db <= settings.output_db + 0.05, "true peak {}", report.output.true_peak_db);
         let _ = fs::remove_dir_all(&dir);
@@ -1435,6 +1489,10 @@ mod tests {
         let plan = Plan { root: dir.clone(), files: vec![src.clone()], mode: Mode::Export(out.clone()), format: Format::Same, keep_tags: false };
         process(&plan, &src, Settings::default(), &AtomicBool::new(false), &|_| {}).unwrap();
         let written = hound::WavReader::open(out.join("float.wav")).unwrap().spec();
+        let dest = destination(&plan, &src);
+        fs::write(&dest, b"previous export").unwrap();
+        assert!(process(&plan, &src, Settings::default(), &AtomicBool::new(false), &|_| {}).is_err());
+        assert_eq!(fs::read(&dest).unwrap(), b"previous export");
         assert_eq!((written.sample_format, written.bits_per_sample), (hound::SampleFormat::Float, 32));
         // Cancelled between blocks: the problem says so and nothing is left in the output folder.
         let again = dir.join("again");

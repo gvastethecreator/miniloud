@@ -29,6 +29,33 @@ pub struct Status {
     pub error: Mutex<Option<String>>,
     /// Output blocks that found too little input.
     pub dropouts: AtomicU32,
+    /// Input callbacks that ran out of room and output callbacks that shed queued frames.
+    pub overflow: AtomicU32,
+    pub trimmed: AtomicU32,
+}
+
+fn queue_input(producer: &mut rtrb::Producer<f32>, data: &[f32], in_channels: usize, status: &Status) {
+    // Stereo in the ring: a mono input on both sides, extra channels left out.
+    for frame in data.chunks_exact(in_channels) {
+        if producer.slots() < 2 {
+            status.overflow.fetch_add(1, Ordering::Relaxed);
+            break;
+        }
+        let (left, right) = if in_channels == 1 { (frame[0], frame[0]) } else { (frame[0], frame[1]) };
+        let _ = producer.push(left);
+        let _ = producer.push(right);
+    }
+}
+
+fn trim_queue(consumer: &mut rtrb::Consumer<f32>, frames: usize, max_wait: usize, status: &Status) {
+    // Keep the wait short: what is left after this callback stays under the limit.
+    let excess = consumer.slots().saturating_sub(2 * frames + max_wait) & !1;
+    if excess > 0 {
+        if let Ok(chunk) = consumer.read_chunk(excess) {
+            chunk.commit_all();
+            status.trimmed.fetch_add(1, Ordering::Relaxed);
+        }
+    }
 }
 
 /// Running audio. Dropping it stops both devices.
@@ -96,18 +123,11 @@ pub fn start(shared: &Arc<Shared>, worker: Option<Thread>, input: Option<&str>, 
     for config in configs {
         let in_channels = usize::from(config.channels);
         let (mut producer, consumer) = RingBuffer::<f32>::new(2 * (rate as f32 * RING_SECONDS) as usize);
+        let input_status = status.clone();
         let stream = input_device.build_input_stream::<f32, _, _>(
             config,
             move |data, _| {
-                // Stereo in the ring: a mono input on both sides, extra channels left out.
-                for frame in data.chunks_exact(in_channels) {
-                    if producer.slots() < 2 {
-                        break; // the output stopped reading; newer input is lost
-                    }
-                    let (left, right) = if in_channels == 1 { (frame[0], frame[0]) } else { (frame[0], frame[1]) };
-                    let _ = producer.push(left);
-                    let _ = producer.push(right);
-                }
+                queue_input(&mut producer, data, in_channels, &input_status);
             },
             report(status),
             None,
@@ -135,13 +155,7 @@ pub fn start(shared: &Arc<Shared>, worker: Option<Thread>, input: Option<&str>, 
             out_config.config(),
             move |data, _| {
                 let frames = data.len() / out_channels;
-                // Keep the wait short: what is left after this callback stays under the limit.
-                let excess = consumer.slots().saturating_sub(2 * frames + max_wait) & !1;
-                if excess > 0 {
-                    if let Ok(chunk) = consumer.read_chunk(excess) {
-                        chunk.commit_all();
-                    }
-                }
+                trim_queue(&mut consumer, frames, max_wait, &dropouts);
                 for block in data.chunks_mut(BLOCK * out_channels) {
                     let n = block.len() / out_channels;
                     let have = (consumer.slots() / 2).min(n);
@@ -216,4 +230,18 @@ fn explain(error: &str) -> String {
     } else {
         error.to_owned()
     }
+}
+
+#[test]
+fn counts_discarded_blocks_and_keeps_stereo_aligned() {
+    let status = Status::default();
+    let (mut tx, mut rx) = RingBuffer::new(6);
+    queue_input(&mut tx, &[1., 2., 3., 4., 5., 6., 7., 8., 9., 10.], 2, &status);
+    trim_queue(&mut rx, 1, 2, &status);
+    trim_queue(&mut rx, 1, 2, &status);
+    assert_eq!(rx.slots(), 4);
+    assert_eq!((rx.pop().unwrap(), rx.pop().unwrap()), (3., 4.));
+    assert_eq!(status.overflow.load(Ordering::Relaxed), 1);
+    assert_eq!(status.trimmed.load(Ordering::Relaxed), 1);
+    assert_eq!(status.dropouts.load(Ordering::Relaxed), 0);
 }

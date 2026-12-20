@@ -33,7 +33,7 @@ function views(d) {
   return {
     over: {
       tab: "Peaks over the ceiling",
-      caption: `Each dot is a song's highest peak, with the ceiling set to ${signed(d.ceiling, 0)} dBTP. Right of the line went over.`,
+      caption: `Each dot shows a song’s highest peak (8× FIR). We count peaks more than ${tol} dB above ${signed(d.ceiling, 0)} dBTP.`,
       targets: true,
       kind: "dots",
       domain: [-1.5, 1.2],
@@ -44,9 +44,12 @@ function views(d) {
       value: (name, t) => `${d.summary[`over${t}`].values[name]} of ${n}`,
       mean: () => null,
       dots: (name, t) => d.perTrack[t][name].map((r) => ({ v: r.tp_over_db, bad: r.tp_over_db > tol })),
-      dotText: (name, t, i, dot) => `${name}, ${song(i)}: highest peak ${Math.abs(dot.v).toFixed(2)} dB ${dot.v > tol ? "over" : "under"} the ceiling`,
-      rowText: (name, t) => `${name}: ${d.summary[`over${t}`].values[name]} of ${n} songs over the ceiling at ${t} LUFS.`,
-      legend: [["", "a song"], ["is-zone", "over the ceiling"]],
+      dotText: (name, t, i, { v }) => {
+        const peak = v === 0 ? "at the ceiling" : `${Math.abs(v).toFixed(3)} dB ${v > 0 ? "above" : "below"} the ceiling`;
+        return `${name}, ${song(i)} · ${peak}${v > 0 && v <= tol ? " (within tolerance)" : ""}`;
+      },
+      rowText: (name, t) => `${name}: ${d.summary[`over${t}`].values[name]} of ${n} songs above tolerance at ${t} LUFS.`,
+      legend: [["", "a song"], ["is-zone", "above tolerance"]],
     },
     reach: {
       tab: "Not loud enough",
@@ -173,19 +176,43 @@ function build(d) {
     row.addEventListener("pointerenter", describe);
     row.addEventListener("pointerleave", () => row.classList.remove("is-hot"));
     row.addEventListener("blur", () => row.classList.remove("is-hot"));
-    dots.forEach((dot, i) => {
-      const show = (event) => {
-        event.stopPropagation();
-        const v = V[state.view];
-        if (v.kind !== "dots") return;
-        dots.forEach((x) => x.classList.remove("is-hot"));
-        dot.classList.add("is-hot");
-        readout.textContent = v.dotText(name, state.target, i, dot._value);
-      };
-      dot.addEventListener("pointerenter", show);
-      dot.addEventListener("pointerdown", show);
-      dot.addEventListener("pointerleave", () => dot.classList.remove("is-hot"));
+    // Dense clusters overlap. Use the nearest centre instead of the last painted dot.
+    let active = -1;
+    const clearDot = () => {
+      dots[active]?.classList.remove("is-hot");
+      active = -1;
+    };
+    const showDot = (i) => {
+      clearDot();
+      active = i;
+      dots[i].classList.add("is-hot");
+      readout.textContent = V[state.view].dotText(name, state.target, i, dots[i]._value);
+    };
+    const nearest = (event) => {
+      if (V[state.view].kind !== "dots") return;
+      let distance = 9;
+      let index = -1;
+      dots.forEach((dot, i) => {
+        const rect = dot.getBoundingClientRect();
+        const d = Math.hypot(rect.left + rect.width / 2 - event.clientX, rect.top + rect.height / 2 - event.clientY);
+        if (d < distance) { distance = d; index = i; }
+      });
+      if (index === active) return;
+      if (index >= 0) showDot(index);
+      else { clearDot(); describe(); }
+    };
+    trackEl.addEventListener("pointermove", nearest);
+    trackEl.addEventListener("pointerdown", nearest);
+    trackEl.addEventListener("pointerleave", clearDot);
+    row.addEventListener("blur", clearDot);
+    row.addEventListener("keydown", (event) => {
+      if (V[state.view].kind !== "dots") return;
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      event.preventDefault();
+      const step = event.key === "ArrowRight" ? 1 : -1;
+      showDot(((active < 0 && step < 0 ? 0 : active) + step + dots.length) % dots.length);
     });
+    rows.get(name).clearDot = clearDot;
   });
   const axis = el("div", "bc-axis", { "aria-hidden": "true" });
   const ticks = el("div", "bc-ticks");
@@ -250,6 +277,7 @@ function build(d) {
     const reveal = state.shown;
     order.forEach((name, rank) => {
       const r = rows.get(name);
+      r.clearDot();
       r.row.style.transform = `translateY(${rank * ROW_PITCH}px)`;
       r.value.textContent = v.value(name, t);
       r.row.setAttribute("aria-label", v.rowText(name, t));

@@ -676,7 +676,7 @@ function prepareBench(raw) {
     title: need(block, "title", "bench"),
     othersCount: others.length,
     tableHtml: benchTable(data),
-    note: `${bench.tracks} songs, 48 kHz, ceiling ${signed(bench.ceiling_db, 0)} dBTP. Each limiter runs with its maker's defaults; only drive, ceiling and true-peak mode are set. Bold: best in the row.`,
+    note: `${bench.tracks} songs, 48 kHz, ceiling ${signed(bench.ceiling_db, 0)} dBTP. The 8× FIR meter allows up to ${tracks.tp_tolerance_db} dB over the ceiling. Each limiter uses its defaults except drive, ceiling and true-peak mode. Bold values lead the row.`,
     chartJson: jsonScript(chart),
   };
 }

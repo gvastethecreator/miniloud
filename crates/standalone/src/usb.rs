@@ -9,7 +9,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread::{self, JoinHandle};
 
-use miniloud_batch::{self as batch, FileState, Format, Mode, Plan, Problem, Progress};
+use miniloud_batch::{self as batch, plain, verified_copy, FileState, Format, Mode, Plan, Problem, Progress};
 use miniloud_dsp::Settings;
 
 type Result<T> = std::result::Result<T, Problem>;
@@ -29,21 +29,6 @@ fn check(cancel: &AtomicBool) -> Result<()> {
     } else {
         Ok(())
     }
-}
-
-fn plain(path: &Path) -> Result<fs::Metadata> {
-    let meta = fs::symlink_metadata(path).map_err(fail)?;
-    #[cfg(windows)]
-    let link = {
-        use std::os::windows::fs::MetadataExt;
-        meta.file_attributes() & 0x400 != 0
-    };
-    #[cfg(not(windows))]
-    let link = meta.file_type().is_symlink();
-    if link {
-        return Err(fail(format!("Links are not allowed in a USB export: {}", path.display())));
-    }
-    Ok(meta)
 }
 
 /// Relative paths, including empty directories. Never follow a junction or symbolic link.
@@ -107,43 +92,6 @@ pub fn destination_check(root: &Path, dest: &Path) -> Result<()> {
     }
     if fs::read_dir(dest).map_err(fail)?.next().is_some() {
         return Err(fail("The copy or backup folder must be empty."));
-    }
-    Ok(())
-}
-
-/// Copy without overwriting, then read back and compare. Detect source changes during copying.
-pub(crate) fn verified_copy(src: &Path, dest: &Path, cancel: &AtomicBool) -> Result<()> {
-    let before = plain(src)?;
-    let mut input = File::open(src).map_err(fail)?;
-    let mut output = OpenOptions::new().write(true).create_new(true).open(dest).map_err(fail)?;
-    let mut data = vec![0u8; 256 * 1024];
-    loop {
-        check(cancel)?;
-        let n = input.read(&mut data).map_err(fail)?;
-        if n == 0 {
-            break;
-        }
-        output.write_all(&data[..n]).map_err(fail)?;
-    }
-    output.sync_all().map_err(fail)?;
-    drop(output);
-    let mut copy = File::open(dest).map_err(fail)?;
-    input.seek(SeekFrom::Start(0)).map_err(fail)?;
-    let mut other = vec![0u8; data.len()];
-    loop {
-        check(cancel)?;
-        let n = input.read(&mut data).map_err(fail)?;
-        if n == 0 {
-            break;
-        }
-        copy.read_exact(&mut other[..n]).map_err(fail)?;
-        if data[..n] != other[..n] {
-            return Err(fail("Copy verification failed; the source has not been processed."));
-        }
-    }
-    let after = plain(src)?;
-    if before.len() != after.len() || before.modified().ok() != after.modified().ok() || copy.metadata().map_err(fail)?.len() != after.len() {
-        return Err(fail("Source changed while copying. Close VirtualDJ/rekordbox and export again."));
     }
     Ok(())
 }

@@ -1115,25 +1115,22 @@ impl Limiter {
             let mut p = *peak;
             let out = &mut ch[start..start + n];
             let g = &g[..n];
-            if fading {
-                for (((o, &x), &d), (&gain, &m)) in out.iter_mut().zip(&buf[delayed..delayed + n]).zip(&plain[delayed..delayed + n]).zip(g.iter().zip(mix.iter())) {
-                    *o = x * gain * m + d * (1.0 - m);
+            if delta || fading {
+                for (i, ((o, &x), &gain)) in out.iter_mut().zip(&buf[delayed..delayed + n]).zip(g).enumerate() {
+                    let mut wet = x * gain;
+                    if delta {
+                        // Clip only the removed signal. Bypass always receives the delayed dry input.
+                        let ceiling = if let Some(output_db) = controls.output_db.filter(|_| AUTOMATED) {
+                            fastmath::parameter_gain(output_db[i])
+                        } else { self.output.target };
+                        wet = wet.clamp(-ceiling, ceiling);
+                    }
+                    *o = if fading { wet * mix[i] + plain[delayed + i] * (1.0 - mix[i]) } else { wet };
                     p = p.max(o.abs());
                 }
             } else {
                 for ((o, &x), &gain) in out.iter_mut().zip(&buf[delayed..delayed + n]).zip(g.iter()) {
                     *o = x * gain;
-                    p = p.max(o.abs());
-                }
-            }
-            if delta {
-                // The removed part can peak above the ceiling; never let it out louder.
-                p = 0.0;
-                for (index, o) in out.iter_mut().enumerate() {
-                    let ceiling = if let Some(output_db) = controls.output_db.filter(|_| AUTOMATED) {
-                        fastmath::parameter_gain(output_db[index])
-                    } else { self.output.target };
-                    *o = o.clamp(-ceiling, ceiling);
                     p = p.max(o.abs());
                 }
             }
@@ -1262,16 +1259,18 @@ mod tests {
     #[test]
     fn bypass_passes_the_input_through_delayed() {
         let settings = Settings { threshold_db: -12.0, bypass: true, ..Settings::default() };
-        let mut limiter = Limiter::new(48000.0, settings);
         let mut rng = fastrand::Rng::with_seed(9);
         let input: Vec<f32> = (0..20000).map(|_| rng.f32() * 2.0 - 1.0).collect();
-        let (mut l, mut r) = (input.clone(), input.clone());
-        for (a, b) in l.chunks_mut(300).zip(r.chunks_mut(300)) {
-            limiter.process(&mut [a, b]);
-        }
-        let lat = limiter.latency();
-        for i in lat..input.len() {
-            assert_eq!(l[i], input[i - lat], "sample {i}");
+        for state in [settings, Settings { delta: true, output_db: -6.0, ..settings }] {
+            let mut limiter = Limiter::new(48000.0, state);
+            let (mut l, mut r) = (input.clone(), input.clone());
+            for (a, b) in l.chunks_mut(300).zip(r.chunks_mut(300)) {
+                limiter.process(&mut [a, b]);
+            }
+            let lat = limiter.latency();
+            for i in lat..input.len() {
+                assert_eq!(l[i], input[i - lat], "sample {i}");
+            }
         }
     }
 

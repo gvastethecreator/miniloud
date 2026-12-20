@@ -72,6 +72,8 @@ impl App {
     fn restart(&mut self) {
         self.audio = None; // stop the old streams before opening the devices again
         self.status.dropouts.store(0, Ordering::Relaxed);
+        self.status.overflow.store(0, Ordering::Relaxed);
+        self.status.trimmed.store(0, Ordering::Relaxed);
         let result = audio::start(&self.shared, self.worker.thread(), self.input.as_deref(), self.output.as_deref(), &self.status);
         let error = match result {
             Ok(audio) => {
@@ -125,9 +127,12 @@ impl App {
                         (None, Some(audio)) => {
                             let dropouts = self.status.dropouts.load(Ordering::Relaxed);
                             ui.label(RichText::new(format!("{} kHz", f64::from(audio.sample_rate) / 1000.0)).color(ink::AUX));
-                            if dropouts > 0 {
-                                ui.label(RichText::new(if dropouts == 1 { "1 dropout".to_owned() } else { format!("{dropouts} dropouts") }).color(ink::AUX))
-                                    .on_hover_text("Moments when the input did not keep up with the output (or the other way). Picking the same device for both, or one with a steadier clock, helps.");
+                            let overflow = self.status.overflow.load(Ordering::Relaxed);
+                            let trimmed = self.status.trimmed.load(Ordering::Relaxed);
+                            let total = u64::from(dropouts) + u64::from(overflow) + u64::from(trimmed);
+                            if total > 0 {
+                                ui.label(RichText::new(if total == 1 { "1 dropout".to_owned() } else { format!("{total} dropouts") }).color(ink::AUX))
+                                    .on_hover_text(format!("{dropouts} missing input blocks or device errors\n{overflow} full input buffers\n{trimmed} queue trims to keep latency down\nTry using the same device for input and output."));
                             }
                         }
                         (None, None) => {}

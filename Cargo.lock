@@ -1147,11 +1147,13 @@ dependencies = [
 name = "miniloud-batch"
 version = "0.1.0"
 dependencies = [
+ "crc32fast",
  "flacenc",
  "hound",
  "lofty",
  "miniloud-dsp",
  "symphonia",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

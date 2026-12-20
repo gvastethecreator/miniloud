@@ -102,6 +102,7 @@ bench:
   data: assets/data/bench.json
   tracks: assets/data/bench-tracks.json
   terms: "LUFS: how loud it sounds. dBTP: the real top of the wave."
+  limits: { label: True-peak limits, href: "https://github.com/gvastethecreator/miniloud#what-it-does" }
   method: { label: How it is measured, href: "https://github.com/gvastethecreator/miniloud/tree/main/bench" }
 
 install:

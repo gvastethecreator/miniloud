@@ -51,6 +51,8 @@ loud target within the 30 dB drive range; the result then carries a `note` and t
 - On folders, run with `--dry-run` first: it lists every source, its destination and what would be
   skipped, and writes nothing. Add `--recursive` for subfolders.
 - Lossy sources (MP3, M4A, Ogg) are only exported (`--out`, as FLAC); in place they are skipped.
+- List each input once. Use distinct destinations. An existing export or a path conflict blocks the batch.
+- Keep the `.miniloud` receipt beside each backup. If verification fails, choose a new backup folder.
 - The output folder must not be the source folder. Tags and cover art are copied unless `--no-tags`.
 
 ```

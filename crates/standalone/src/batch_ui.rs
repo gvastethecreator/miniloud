@@ -50,6 +50,8 @@ pub struct BatchPanel {
     backup_dir: Option<PathBuf>,
     format: Format,
     keep_tags: bool,
+    match_loudness: bool,
+    target_lufs: f32,
     /// The "Replace without backup" confirmation is showing.
     confirming: bool,
     run: Option<Run>,
@@ -60,6 +62,7 @@ struct Run {
     handle: JoinHandle<()>,
     /// The files as the list shows them (relative to the chosen folder).
     names: Vec<String>,
+    target: Option<f32>,
     started: Instant,
     /// How long the batch took, once it finished.
     took: Option<Duration>,
@@ -90,6 +93,8 @@ impl Default for BatchPanel {
             backup_dir: None,
             format: Format::Same,
             keep_tags: true,
+            match_loudness: false,
+            target_lufs: -14.0,
             confirming: false,
             run: None,
         }
@@ -284,6 +289,10 @@ impl BatchPanel {
         }
     }
 
+    fn target(&self) -> Option<f32> {
+        (self.match_loudness && !self.usb && !self.converting).then_some(self.target_lufs)
+    }
+
     fn start(&mut self, shared: &Shared) {
         let (Some(root), mode) = (self.root(), match self.choice {
             Choice::Export => self.export_dir.clone().map(Mode::Export),
@@ -295,12 +304,13 @@ impl BatchPanel {
         let plan = Plan { root, files: self.files.clone(), mode, format: self.format, keep_tags: self.keep_tags };
         let progress = Arc::new(Progress::default());
         let usb_status = (self.usb && !self.converting).then(|| Arc::new(Mutex::new(usb::Status::default())));
+        let target = self.target();
         let handle = if self.converting { convert::start(plan, self.rate, self.keep_flac, progress.clone()) }
         else if let Some(status) = &usb_status {
             usb::start(plan, shared.params.settings(), progress.clone(), status.clone())
-        } else { batch::start(plan, shared.params.settings(), progress.clone()) };
+        } else { batch::start(plan, shared.params.settings(), target, progress.clone()) };
         self.follow = true;
-        self.run = Some(Run { progress, handle, names, started: Instant::now(), took: None, followed: None, usb_status, converting: self.converting, keep_flac: self.keep_flac });
+        self.run = Some(Run { progress, handle, names, target, started: Instant::now(), took: None, followed: None, usb_status, converting: self.converting, keep_flac: self.keep_flac });
         self.confirming = false;
     }
 
@@ -451,7 +461,15 @@ impl BatchPanel {
             label(ui, "Compatible FLAC (44.1/48 kHz, 16/24 bit) is copied byte for byte when Keep FLAC is on. Other FLAC is resampled to 24-bit FLAC; other formats become 24-bit WAV. Turn Keep FLAC off for original CDJ-2000NXS compatibility. Re-export converted files from VirtualDJ; playlists/cues are not reassigned. Tags and cover art are kept. Conversion uses FFmpeg/libsoxr and prevents sample clipping; no limiter settings apply.", ink::SECONDARY);
         } else if self.usb {
             label(ui, "Close VirtualDJ/rekordbox before starting. Libraries, paths, tags and timing are preserved. WAV/AIFF (16/24-bit) and FLAC are processed; MP3/M4A stay unchanged. Saved waveforms/gain analysis are not refreshed. FLAC requires NXS2 or newer; check on your player before a set.", ink::AUX);
-        } else { ui.checkbox(&mut self.keep_tags, "Keep tags and cover art"); }
+        } else {
+            ui.checkbox(&mut self.keep_tags, "Keep tags and cover art");
+            ui.horizontal_wrapped(|ui| {
+                ui.checkbox(&mut self.match_loudness, "Target loudness per file");
+                if self.match_loudness {
+                    ui.add(egui::DragValue::new(&mut self.target_lufs).range(-60.0..=0.0).speed(0.1).fixed_decimals(1).suffix(" LUFS"));
+                }
+            });
+        }
         ui.separator();
 
         // The settings the files get (a snapshot at Start).
@@ -461,9 +479,9 @@ impl BatchPanel {
         label(
             ui,
             format!(
-                "With the current settings: drive {:+.1} dB, ceiling {:.1} {}, {preset}. Listen, Match and Bypass do not apply.",
-                // + 0.0 turns -0.0 into 0.0, so no drive reads "+0.0".
-                -p.plain(ParamId::Threshold) + 0.0,
+                "{}, ceiling {:.1} {}, {preset}. Listen, Match and Bypass do not apply.",
+                if self.target().is_some() { "Auto drive (0 to +30 dB), one file at a time".to_owned() }
+                else { format!("Drive {:+.1} dB", -p.plain(ParamId::Threshold) + 0.0) },
                 p.plain(ParamId::Output),
                 if p.on(ParamId::TruePeak) { "dBTP" } else { "dB" }
             ),
@@ -544,10 +562,17 @@ impl BatchPanel {
         }
         let elapsed = run.took.unwrap_or_else(|| run.started.elapsed());
         let mut job_failed = false;
+        if let Some(reason) = progress.plan_error.lock().unwrap().as_deref() {
+            job_failed = true;
+            label(ui, format!("No files processed. {reason}"), ink::RED);
+        }
         if let Some(status) = &run.usb_status {
             let status = status.lock().unwrap();
             job_failed = status.error;
             label(ui, &status.message, if status.error { ink::RED } else { ink::SECONDARY });
+        }
+        if let Some(target) = run.target {
+            label(ui, format!("Target {target:.1} LUFS per file · Miss means the result is more than 0.05 LU from the target."), ink::SECONDARY);
         }
         if run.converting { label(ui, "Compatible FLAC is copied unchanged when enabled. Other files: analyze → resample → prevent clipping → write and verify. Re-export converted files from VirtualDJ before using them on a USB.", ink::SECONDARY); }
         // Files in progress count by their share written, so the bar and the estimate move smoothly.
@@ -628,7 +653,12 @@ impl BatchPanel {
                         FileState::Done(report) => {
                             let text = if run.converting { format!("{} · {:.1} kHz", convert::extension(&self.files[i], run.keep_flac).to_ascii_uppercase(), f64::from(report.output.rate) / 1000.0) }
                                 else { format!("{:.1} → {:.1} LUFS", report.input.integrated_lufs, report.output.integrated_lufs) };
-                            status_text(ui, painter, rect, &text, ink::SECONDARY);
+                            let missed = run.target.is_some_and(|t| (report.output.integrated_lufs - t).abs() > batch::TARGET_TOLERANCE);
+                            if missed {
+                                status_text(ui, painter, rect, &format!("Miss · {:.2} LUFS", report.output.integrated_lufs), ink::ORANGE);
+                            } else {
+                                status_text(ui, painter, rect, &text, ink::SECONDARY);
+                            }
                         }
                         FileState::Skipped(reason) => status_text(ui, painter, rect, reason, ink::AUX),
                         FileState::Failed(reason) => status_text(ui, painter, rect, reason, ink::RED),

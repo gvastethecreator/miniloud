@@ -3,7 +3,7 @@
 
 use std::fs::{self, File};
 use std::io::{BufRead, BufReader};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
@@ -94,14 +94,14 @@ pub fn file(
         if [44100, 48000].contains(&source_rate) && [16, 24].contains(&bits) && (1..=2).contains(&channels) {
             let copied = work.join("copied.flac");
             let result = (|| {
-                crate::usb::verified_copy(source, &copied, cancel)?;
+                batch::verified_copy(source, &copied, cancel)?;
                 if cancel.load(Ordering::Relaxed) {
                     return Err(Problem::Cancelled);
                 }
                 if dest.exists() {
                     return Err(fail("Output already exists; no file was overwritten."));
                 }
-                fs::rename(&copied, dest).map_err(fail)?;
+                batch::publish_new(&copied, dest).map_err(fail)?;
                 progress(1.0);
                 Ok(Report { input, output: input, reduction_db: 0.0 })
             })();
@@ -175,7 +175,7 @@ pub fn file(
         if dest.exists() {
             return Err(fail("Output already exists; no file was overwritten."));
         }
-        fs::rename(&written, dest).map_err(fail)?;
+        batch::publish_new(&written, dest).map_err(fail)?;
         Ok(Report { input, output, reduction_db: -gain })
     })();
     for path in [&float, &written, &log] {
@@ -186,10 +186,19 @@ pub fn file(
     result
 }
 
+fn conversion_paths(plan: &Plan, source: &Path, keep_flac: bool) -> (PathBuf, PathBuf) {
+    let dest = batch::destination(plan, source).with_extension(extension(source, keep_flac));
+    let work = dest.with_file_name(".miniloud-convert-work");
+    (dest, work)
+}
+
 pub fn start(plan: Plan, rate: u32, keep_flac: bool, progress: Arc<Progress>) -> JoinHandle<()> {
     progress.total.store(plan.files.len(), Ordering::Relaxed);
     *progress.files.lock().unwrap() = vec![FileState::Waiting; plan.files.len()];
     thread::spawn(move || {
+        if !progress.prepare(&plan, |plan, src| conversion_paths(plan, src, keep_flac)) {
+            return;
+        }
         for (i, source) in plan.files.iter().enumerate() {
             if progress.cancel.load(Ordering::Relaxed) {
                 break;
@@ -203,11 +212,8 @@ pub fn start(plan: Plan, rate: u32, keep_flac: bool, progress: Arc<Progress>) ->
                 if src_root.starts_with(&out_root) || out_root.starts_with(&src_root) {
                     return Err(fail("Choose an output folder outside the source."));
                 }
-                let relative = source.strip_prefix(&plan.root).map_err(fail)?;
-                let dest = root.join(relative).with_extension(extension(source, keep_flac));
-                let parent = dest.parent().unwrap();
-                fs::create_dir_all(parent).map_err(fail)?;
-                let work = parent.join(".miniloud-convert-work");
+                let (dest, work) = conversion_paths(&plan, source, keep_flac);
+                fs::create_dir_all(dest.parent().unwrap()).map_err(fail)?;
                 fs::create_dir(&work).map_err(|e| fail(format!("Conversion work folder: {e}")))?;
                 progress.files.lock().unwrap()[i] = FileState::Working(0.0);
                 let converted = file(source, &dest, rate, keep_flac, &work, &progress.cancel, &|share| {
