@@ -1,14 +1,13 @@
 /* MINILOUD page: one audio player for the whole page, and everything that listens to it.
  *
  * - The player: two versions of each demo excerpt (original, MINILOUD) start together and loop
- *   in sync; switching crossfades between them, "Same loudness" turns MINILOUD down to the
- *   original's measured loudness. Audio loads and starts only on a click.
+ *   in sync. Switching crossfades between them. Audio loads only on a click.
  * - The hero mascot (crates/ui/src/editor.rs, `Mascot`): still and neutral in silence; with sound
  *   it bounces on the beat, found in the real output (Web Audio analyser), from a fixed base, while
  *   the gain reduction flows into its ear as a white line.
  * - The plugin window and the VirtualDJ skin: meters from the measured frames of the file that is
  *   playing (assets/demo/<slug>.json, tools/demo_audio.py), with the editor's meter ballistics.
- *   The power icon and Match are the player's version and "Same loudness"; the rest only moves.
+ *   The power icon switches recordings. The other controls illustrate the editor.
  */
 
 const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -71,11 +70,12 @@ class Bar {
 
 const state = {
   // Auto A/B: after Play, each song plays as Original, then with MINILOUD, then the next song.
-  auto: false,
+  auto: true,
   track: 0,
-  mode: "miniloud",
+  mode: "original",
   playing: false,
   loading: false,
+  error: false,
   preset: 0,
 };
 const subscribers = new Set();
@@ -184,22 +184,27 @@ function stopSources() {
 async function play() {
   if (state.playing || state.loading) return;
   state.loading = true;
+  state.error = false;
   emit();
   try {
     await ensureContext();
     if (ctx.state === "suspended") await ctx.resume();
-    const index = state.track;
-    const data = await loadTrack(index);
-    if (index !== state.track) return;
-    current = data;
+    // Keep one play request alive if the listener changes songs during loading.
+    while (!current) {
+      const index = state.track;
+      try {
+        const data = await loadTrack(index);
+        if (index === state.track) current = data;
+      } catch (error) {
+        if (index === state.track) throw error;
+      }
+    }
     resetMeters(true);
-    startSources(offset % data.duration);
+    startSources(offset % current.duration);
     state.playing = true;
   } catch (error) {
     console.error("[miniloud] audio", error);
-    document.querySelectorAll("[data-ml-play-text]").forEach((el) => {
-      el.textContent = "Audio unavailable";
-    });
+    state.error = true;
   } finally {
     state.loading = false;
     emit();
@@ -232,14 +237,6 @@ function byHand() {
   emit();
 }
 
-/** Play from a play button: restart the Auto A/B sequence from the current song, as Original. */
-async function playAuto() {
-  state.auto = true;
-  offset = 0;
-  setMode("original");
-  await play();
-}
-
 /** The song came round to its start: the next step of Auto A/B. */
 function autoStep() {
   if (state.mode === "original") {
@@ -256,6 +253,7 @@ async function setTrack(index) {
   const wasPlaying = state.playing;
   if (wasPlaying) pause();
   state.track = index;
+  state.error = false;
   // A song brings its own settings: Balanced, the drive it was processed with, the rest default.
   state.preset = 0;
   offset = 0;
@@ -458,7 +456,7 @@ function pluginView(root) {
     el.presetName.textContent = config.presets[state.preset][0];
   }
 
-  // Controls: the power icon and Match drive the player; the rest moves, as a picture would.
+  // Controls: the power icon drives the player; the rest moves, as a picture would.
   el.power.addEventListener("click", () => {
     byHand();
     setMode(state.mode === "miniloud" ? "original" : "miniloud");
@@ -706,7 +704,7 @@ function mascotView(stage) {
     body.style.transform = `scale(${1 - 0.6 * stretch}, ${1 + stretch})`;
     shadow.style.transform = `scaleX(${1 - 0.9 * stretch})`;
     stage.classList.toggle("is-active", m.active > 0.5);
-    readout.textContent = state.playing ? signed(meters.reduction.peak, 1) : "0.0";
+    readout.textContent = state.playing && state.mode === "miniloud" ? signed(meters.reduction.peak, 1) : "0.0";
 
     const dpr = window.devicePixelRatio || 1;
     const rect = floor.getBoundingClientRect();
@@ -897,9 +895,11 @@ function playerView(root) {
     setMode(to);
   });
   const autoEl = root.querySelector("[data-ml-auto]");
-  seekEl.addEventListener("pointerdown", () => {
+  seekEl.addEventListener("pointerdown", (event) => {
     seeking = true;
+    seekEl.setPointerCapture(event.pointerId);
   });
+  seekEl.addEventListener("lostpointercapture", () => { seeking = false; });
   seekEl.addEventListener("input", () => {
     timeEl.textContent = `${fmtTime(Number(seekEl.value))} / ${fmtTime(duration())}`;
     seekEl.style.setProperty("--seek", `${(100 * Number(seekEl.value)) / duration()}%`);
@@ -932,9 +932,8 @@ function playerView(root) {
       autoEl?.classList.toggle("is-on", state.auto && (state.playing || state.loading));
       seekEl.max = String(t.duration);
       const on = state.mode === "miniloud";
-      const matched = 0;
-      lufsEl.textContent = `${signed((on ? t.after.lufs : t.before.lufs) + matched, 1)} LUFS`;
-      peakEl.textContent = `${signed((on ? t.after.true_peak_dbtp : t.before.true_peak_dbtp) + matched, 2, true)} dBTP`;
+      lufsEl.textContent = `${fmtLufs(on ? t.after.lufs : t.before.lufs)} LUFS`;
+      peakEl.textContent = `${signed(on ? t.after.true_peak_dbtp : t.before.true_peak_dbtp, 2, true)} dBTP`;
       driveEl.textContent = on ? `${signed(t.drive, 1, true)} dB` : "—";
       if (!state.playing) this.draw();
     },
@@ -1251,10 +1250,37 @@ const views = [];
 let mascot = null;
 let bars = null;
 
+function stageView(stage) {
+  const modes = stage.querySelectorAll('input[name="stage-mode"]');
+  modes.forEach((radio) => radio.addEventListener("change", () => {
+    byHand();
+    setMode(radio.value);
+  }));
+  stage.querySelector("[data-ml-next]").addEventListener("click", () => {
+    byHand();
+    setTrack((state.track + 1) % config.tracks.length);
+  });
+  return {
+    sync() {
+      modes.forEach((radio) => { radio.checked = radio.value === state.mode; });
+      stage.classList.toggle("is-playing", state.playing);
+    },
+    trackChanged() {
+      const t = track();
+      stage.querySelector("[data-ml-title]").textContent = t.title;
+      stage.querySelector("[data-ml-artist]").textContent = t.artist;
+      stage.querySelector("[data-ml-before]").textContent = fmtLufs(t.before.lufs) + " LUFS";
+      stage.querySelector("[data-ml-after]").textContent = fmtLufs(t.after.lufs) + " LUFS";
+      const path = t.still.envelope.map((a, i) => `M${4 * i + 2} ${50 - a}v${2 * a}`);
+      stage.querySelector("[data-ml-envelope]").setAttribute("d", path.join(""));
+    },
+  };
+}
+
 function setupButtons() {
   const buttons = [...document.querySelectorAll("[data-ml-play]")];
   buttons.forEach((button) => {
-    button.addEventListener("click", () => (state.playing ? pause() : playAuto()));
+    button.addEventListener("click", () => (state.playing ? pause() : play()));
   });
   subscribers.add(() => {
     buttons.forEach((button) => {
@@ -1263,12 +1289,11 @@ function setupButtons() {
       button.classList.toggle("is-loading", state.loading);
       if (button.dataset.labelPlay) button.setAttribute("aria-label", state.playing ? button.dataset.labelPause : button.dataset.labelPlay);
       const text = button.querySelector("[data-ml-play-text]");
-      if (text && text.textContent !== "Audio unavailable") text.textContent = state.playing ? text.dataset.pause : text.dataset.play;
+      if (text) text.textContent = state.playing ? text.dataset.pause : text.dataset.play;
     });
-    document.querySelectorAll("[data-ml-title]").forEach((el) => {
-      el.textContent = track().title;
+    document.querySelectorAll("[data-ml-status]").forEach((el) => {
+      el.textContent = state.error ? "Could not load this track. Press play to retry." : "";
     });
-    document.querySelector("[data-ml-stage]")?.classList.toggle("is-playing", state.playing);
   });
 }
 
@@ -1334,7 +1359,10 @@ function init() {
   setupBatch();
   if (!config) return;
   const stage = document.querySelector("[data-ml-stage]");
-  if (stage) mascot = mascotView(stage);
+  if (stage) {
+    mascot = mascotView(stage);
+    views.push(stageView(stage));
+  }
   const player = document.querySelector("[data-ml-player]");
   if (player) views.push(playerView(player));
   const plugin = document.querySelector("[data-ml-plugin]");

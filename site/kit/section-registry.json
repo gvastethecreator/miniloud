@@ -1009,7 +1009,7 @@
         "policy"
       ],
       "repeatable": false,
-      "navLabel": "Download",
+      "navLabel": "Install",
       "runtime": [
         "core"
       ],

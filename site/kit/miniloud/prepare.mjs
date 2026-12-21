@@ -116,7 +116,7 @@ function figureValue(key, data) {
     }
     case "reach": {
       const row = find(music(t), "tracks the limiter cannot make that loud");
-      return { value: String(row.values[ours]), unit: `of ${bench.tracks}`, row };
+      return { value: String(bench.tracks - row.values[ours]), unit: `of ${bench.tracks}`, row };
     }
     case "latency": {
       const row = find(perf, "reported latency");
@@ -433,6 +433,13 @@ function stillOf(track, seconds) {
   const window = (series, n) => series.slice(Math.max(0, i - n + 1), i + 1);
   const holdMax = (series, s) => Math.max(...window(series, Math.round(s * meters.fps))) / 10;
   return {
+    // Peak envelope from 24 seconds of measured stereo input. Never fetch MP3s on page load.
+    envelope: Array.from({ length: 112 }, (_, bin) => {
+      const from = Math.floor(bin * meters.frames / 112);
+      const to = Math.floor((bin + 1) * meters.frames / 112);
+      const peak = Math.max(...meters.in[0].slice(from, to), ...meters.in[1].slice(from, to));
+      return Math.max(1, Math.round(48 * 10 ** (peak / 200)));
+    }),
     frame: i,
     shortTerm: at(meters.st.on),
     momentary: at(meters.mom.on),
@@ -483,13 +490,13 @@ function prepareStage(raw) {
   if (figures.length && (figures.length < 2 || figures.length > 4)) fail("stage.figures needs 2 to 4 items");
   const demo = demoTracks(raw.hear?.demo ?? "assets/demo/demo.json");
   const first = demo.tracks[0];
-  const logo = svgSize("assets/brand/logo.svg");
+  const actions = block.actions.filter((action) => !action.download || raw.install.available);
   return {
     ...block,
     title,
     lede: block.lede ?? "",
     formatsLine: (block.formats ?? []).map(esc).join(' <span aria-hidden="true">·</span> ').replace("®", "<sup>®</sup>"),
-    actions: (block.actions ?? []).map((a, i) => ({
+    actions: actions.map((a, i) => ({
       label: need(a, "label", `stage.actions[${i}]`),
       href: need(a, "href", `stage.actions[${i}]`),
       primary: a.primary === true,
@@ -497,7 +504,7 @@ function prepareStage(raw) {
       iconSvg: a.icon ? logoSvg(a.icon, "button-logo") : "",
     })),
     dl: download(block),
-    logoWidth: Math.round((40 * logo.width) / logo.height),
+    preview: !raw.install.available,
     mascotSvg: inlineSvg("assets/brand/mascot.svg", "mascot-body"),
     figures,
     hasFigures: figures.length > 0,
@@ -674,6 +681,7 @@ function prepareBench(raw) {
   return {
     ...block,
     title: need(block, "title", "bench"),
+    available: raw.install.available,
     othersCount: others.length,
     tableHtml: benchTable(data),
     note: `${bench.tracks} songs, 48 kHz, ceiling ${signed(bench.ceiling_db, 0)} dBTP. The 8× FIR meter allows up to ${tracks.tp_tolerance_db} dB over the ceiling. Each limiter uses its defaults except drive, ceiling and true-peak mode. Bold values lead the row.`,
@@ -686,10 +694,12 @@ function prepareInstall(raw) {
   const main = need(block, "main", "install");
   return {
     ...block,
-    title: need(block, "title", "install"),
+    title: block.available ? block.title : block.preview.title,
+    lede: block.available ? block.lede : block.preview.lede,
+    licenseText: block.available ? "" : readText("../LICENSE.md"),
     main: { label: need(main, "label", "install.main"), href: need(main, "href", "install.main"), other: main.other ?? "" },
     actionIcon: block.action?.icon ? logoSvg(block.action.icon, "button-logo") : "",
-    separate: { title: block.separate?.title ?? "", items: (block.separate?.items ?? []).map((a, i) => ({ name: need(a, "name", `install.separate.items[${i}]`), file: need(a, "file", `install.separate.items[${i}]`), href: need(a, "href", `install.separate.items[${i}]`) })) },
+    separate: { title: block.separate?.title ?? "", items: (block.separate?.items ?? []).map((a, i) => ({ name: need(a, "name", `install.separate.items[${i}]`), file: need(a, "file", `install.separate.items[${i}]`), href: block.available ? need(a, "href", `install.separate.items[${i}]`) : "" })) },
     paths: { title: block.paths?.title ?? "", items: (block.paths?.items ?? []).map((p, i) => ({ name: need(p, "name", `install.paths.items[${i}]`), step: need(p, "step", `install.paths.items[${i}]`), to: p.to ?? "", then: p.then ?? "" })) },
     other: need(block, "other", "install"),
     license: need(block, "license", "install"),

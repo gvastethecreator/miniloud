@@ -6,7 +6,8 @@ against the ceiling you set. It shows what that cost: loudness, gain reduction a
 It runs as a VST3 and CLAP plugin, as a native VirtualDJ effect, and as a standalone app that can also
 process whole folders of audio files.
 
-<!-- Screenshot: docs/assets/img/editor.png (added with the website). -->
+[Compare three tracks in your browser](https://miniloud.gvaste.dev/) or [build the Windows
+plugins and app](#build-from-source). The demo plays recordings. It does not upload your audio.
 
 ## What it does
 
@@ -63,7 +64,7 @@ processing. The plugin requests this restart automatically.
 
 ## Install (Windows)
 
-Download the latest release, then:
+There is no public Windows release yet. After [building from source](#build-from-source), use the files in `target/bundled`.
 
 - **VST3:** copy `MiniLoud.vst3` to `C:\Program Files\Common Files\VST3`.
 - **CLAP:** copy `MiniLoud.clap` to `C:\Program Files\Common Files\CLAP`.
@@ -83,7 +84,7 @@ miniloud-cli process track.flac --target-lufs -9 --out loud
 miniloud-cli process "D:\music\set" -r --preset "DJ Master" --target-lufs -8 --in-place --backup "D:\backup" --dry-run
 ```
 
-`--target-lufs` finds the drive that brings each file to that loudness at the ceiling. `--json` prints
+`--target-lufs` searches for the closest loudness within the drive range. `--json` prints
 one JSON object per file; exit codes are 0 (all done), 1 (some skipped or failed), 2 (usage error)
 and 130 (cancelled). Originals are only replaced with `--in-place` and an explicit `--backup DIR` or
 `--no-backup`. `skills/miniloud/SKILL.md` is a ready-made skill that teaches an AI agent to use it.
@@ -117,18 +118,41 @@ format into `target/release-assets`, for a GitHub release.
 music equally loud, with the same true-peak ceiling, and the report compares distortion, true-peak
 accuracy, latency and CPU. See [bench/README.md](bench/README.md) to run it with your own music.
 
-<!-- Summary table: added from bench/results/report-public.json with the website. -->
+The [12-song comparison](site/assets/data/bench.json) uses an 8× FIR meter with 0.02 dB tolerance.
+It covers a different set of inputs from the [stress tests](#what-it-does).
+
+## Website
+
+Edit [site/site.yaml](site/site.yaml) and the templates under [site/kit](site/kit).
+Use Node.js 22.23.4 or later and the pnpm version in [site/package.json](site/package.json).
+
+```powershell
+cd site
+pnpm install --frozen-lockfile
+pnpm run build
+pnpm run preview
+```
+
+Open [the local preview](http://127.0.0.1:8767/miniloud/). Check the audio, the comparison chart
+and the links before committing the source and regenerated `docs/` together. Keep `docs/.nojekyll`
+so GitHub Pages serves `_astro/`. Leave `install.available` off until the public repository,
+installer and all five ZIP links work.
+
+GitHub Pages can serve `/docs` from `main` at `https://gvastethecreator.github.io/miniloud/`.
+Once that source is enabled, pushing changes to `main` updates Pages. No custom workflow is needed.
+The [current demo](https://miniloud.gvaste.dev/) uses a separate Cloudflare deployment at the
+domain root. Only run `pnpm run deploy` to publish there. If Pages becomes the primary site,
+update `project.url` and `project.ogImage` before rebuilding.
 
 ## License
 
-MINILOUD is free, and its source code is open, under the [MINILOUD License](LICENSE.md): the MIT
-License with two added conditions.
+The [MINILOUD License](LICENSE.md) is based on the MIT License with two added conditions.
 
 - Use it for anything, including paid work. Change it and share it.
 - If you put its code in another work, credit the source.
 - Do not sell MINILOUD itself (the plugins, app, command line tool or installer, changed or not).
 
-Third-party components and trademarks are listed in [NOTICE.md](NOTICE.md).
+Third-party components and trademarks are listed in [NOTICE.md](NOTICE.md) and [site/CREDITS.md](site/CREDITS.md).
 
 ## Author
 

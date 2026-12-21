@@ -10,8 +10,8 @@ preset: app
 project:
   name: MINILOUD
   tagline: Free true-peak limiter
-  description: A free limiter that makes everything louder with no effort and keeps every peak under control. VST3, CLAP, VirtualDJ, a Windows app and a command line.
-  url: https://gvastethecreator.github.io/miniloud/
+  description: Compare original and limited tracks with MINILOUD, a free true-peak limiter for Windows. Available as VST3, CLAP, a VirtualDJ effect, an app and a command line tool.
+  url: https://miniloud.gvaste.dev/
   repo: https://github.com/gvastethecreator/miniloud
   license: "MINILOUD License: free, commercial use allowed, no resale"
   # GitHub Sponsors is live for gvastethecreator; the kit footer shows it as "support this project".
@@ -20,7 +20,7 @@ project:
   social:
     - { label: GitHub, href: "https://github.com/gvastethecreator" }
     - { label: Instagram, href: "https://instagram.com/gvastethecreator" }
-  ogImage: https://gvastethecreator.github.io/miniloud/assets/og.png
+  ogImage: https://miniloud.gvaste.dev/assets/og.png
   madeBy:
     name: GVASTE
     url: https://github.com/gvastethecreator
@@ -41,13 +41,14 @@ brand:
 sections: [stage, hear, formats, bench, install]
 
 stage:
-  title: Loud music, no effort.
-  lede: Make everything louder and keep every peak under control.
+  kicker: Free true-peak limiter for Windows
+  title: Push the level. Tame the peaks.
+  lede: Make a mix louder, limit a live set or bring a whole folder of tracks to a target loudness.
   formats: [VST3, CLAP, VirtualDJ, Windows app, Command line]
   actions:
     - { label: Download for Windows, href: "https://github.com/gvastethecreator/miniloud/releases/latest", primary: true, icon: windows, download: true }
-    - { label: GitHub, href: "https://github.com/gvastethecreator/miniloud", icon: github }
-  note: Free, including for commercial work.
+    - { label: See the plugin, href: "#hear" }
+  note: Free for personal and commercial use.
   # The download buttons read the visitor's system; Windows is the only build today.
   download:
     other: Windows download
@@ -55,24 +56,24 @@ stage:
       mac: "Windows only for now: there is no macOS build today."
       linux: "Windows only for now: there is no Linux build today."
       mobile: For your Windows PC.
-  play: Listen
+  play: Play demo
   # The four numbers under the hero. `value` names a row of assets/data/bench.json; `best` is
   # added only when the bench marks MINILOUD best on that row.
   figures:
-    - { value: over-8, label: "songs over the ceiling, even at −8 LUFS" }
-    - { value: reach-8, label: "songs it could not make −8 LUFS loud", best: " · the only one of {n}" }
-    - { value: latency, label: "delay · fine for live sets" }
-    - { value: speed, label: "faster than real time", best: " · fastest of {n}" }
+    - { value: reach-8, label: "tracks reached −8 LUFS" }
+    - { value: over-8, label: "above the 0.02 dB tolerance" }
+    - { value: latency, label: "latency at 48 kHz" }
+    - { value: speed, label: "real-time processing speed" }
 
 hear:
   kicker: Listen
-  title: Hear it on real songs.
-  lede: Press play, then switch between the original and MINILOUD. The song keeps playing.
-  compare: "A/B: tap to compare"
+  title: Hear what changes.
+  lede: Pick a track and press play. Switch versions at any point to compare the same beat.
+  compare: Compare versions
   demo: assets/demo/demo.json
   original: Original
   processed: MINILOUD
-  window: The plugin window, redrawn for the web. The meters follow the song; the controls only move.
+  window: The meters follow the recording. The faders preview the controls without changing the audio.
 
 formats:
   kicker: Formats
@@ -88,7 +89,7 @@ formats:
     body: A native effect. Docks into the deck.
   app:
     title: Windows app
-    body: Live input to output. Batch whole folders with a waveform of each file, process a CDJ USB export in place, or convert files for CDJ and XDJ players.
+    body: Monitor live audio, set a loudness target for each track or prepare a USB drive for CDJ and XDJ players.
   cli:
     title: Command line
     body: For scripts and AI agents. JSON output. An agent skill is included.
@@ -97,16 +98,24 @@ formats:
 
 bench:
   kicker: Benchmark
-  title: Tested against 4 free limiters.
-  lede: Same 12 songs, same loudness, same −1 dB ceiling.
+  title: How does MINILOUD compare?
+  lede: Five free limiters, 12 songs and a −1 dBTP ceiling. Choose a target to compare the results.
   data: assets/data/bench.json
   tracks: assets/data/bench-tracks.json
-  terms: "LUFS: how loud it sounds. dBTP: the real top of the wave."
+  terms: "LUFS measures loudness. dBTP estimates the peak between samples."
+  caution: "A strict ceiling needs a separate check. At 48 kHz our synthetic stress test exceeded the ceiling by 0.12 dB on the FIR meter and 0.29 dB on the FFT meter."
   limits: { label: True-peak limits, href: "https://github.com/gvastethecreator/miniloud#what-it-does" }
   method: { label: How it is measured, href: "https://github.com/gvastethecreator/miniloud/tree/main/bench" }
 
 install:
-  kicker: Download
+  # Enable after verifying the public repository, installer and individual release files.
+  available: false
+  preview:
+    title: Windows builds
+    lede: Downloads are not available yet. You can compare all three tracks in the browser.
+    label: Windows builds
+    packages: Planned packages
+  kicker: Installation
   title: Get MINILOUD.
   lede: One installer for every format. Windows 10 and 11, 64-bit.
   main:
@@ -133,6 +142,6 @@ install:
       - { name: Command line, step: "Unzip and put miniloud-cli.exe in a folder on your PATH." }
   other:
     title: Windows only for now
-    body: MINILOUD runs on Windows 10 and 11 today. There is no macOS or Linux build yet; the download here is the Windows one.
+    body: MINILOUD runs on Windows 10 and 11 today. There is no macOS or Linux build yet.
   license: { text: "Free, including for commercial work. Do not sell MINILOUD itself.", label: Read the MINILOUD License, href: "https://github.com/gvastethecreator/miniloud/blob/main/LICENSE.md" }
   trademarks: VST is a registered trademark of Steinberg Media Technologies GmbH. VirtualDJ is a trademark of Atomix Productions. Windows is a trademark of the Microsoft group of companies. GitHub is a trademark of GitHub, Inc.

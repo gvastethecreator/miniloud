@@ -360,7 +360,7 @@
 
 .ml-onoff[aria-checked="true"] .ml-onoff__thumb {
   background: #140a02;
-  box-shadow: inset 0 0 0 1px #ff8a1f, 0 0 16px -3px rgb(255 122 0 / 0.7);
+  box-shadow: inset 0 0 0 1px var(--ml-orange);
   transform: translateX(100%);
 }
 
@@ -471,7 +471,6 @@
 
 .ml-auto.is-on .ml-auto__dot {
   background: #ff8a1f;
-  box-shadow: 0 0 8px rgb(255 122 0 / 0.8);
 }
 
 @media (prefers-reduced-motion: no-preference) {

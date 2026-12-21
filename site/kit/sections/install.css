@@ -175,3 +175,16 @@
     white-space: nowrap;
   }
 }
+
+.install__package {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 12px 4px;
+}
+
+.install__package code { font-size: 0.78rem; color: var(--ml-secondary); }
+.install__license summary { width: fit-content; cursor: pointer; text-decoration: underline; }
+.install__license div { white-space: pre-wrap; max-height: 12rem; overflow-y: auto; padding: 12px 0; }

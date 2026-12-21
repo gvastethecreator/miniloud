@@ -13,15 +13,15 @@
   min-width: 0;
 }
 
-.stage__logo {
-  width: auto;
-  height: clamp(30px, 3.4vw, 40px);
-  margin-bottom: clamp(20px, 3.4svh, 36px);
+.stage .kicker {
+  color: var(--ml-secondary);
+  margin-bottom: 20px;
 }
 
 .stage h1 {
-  --type-size-min: 2.3rem;
-  --type-size-max: 4rem;
+  font-size: clamp(2.65rem, 4.55vw, 4rem);
+  max-width: 9em;
+  line-height: 1.03;
   letter-spacing: -0.035em;
   font-weight: 600;
   text-wrap: balance;
@@ -29,7 +29,8 @@
 
 .stage .lede {
   margin-top: clamp(14px, 2svh, 20px);
-  max-width: 26em;
+  max-width: 23em;
+  text-wrap: pretty;
   color: var(--ml-secondary);
 }
 
@@ -66,8 +67,8 @@
 
 .stage__floor {
   position: relative;
-  aspect-ratio: 5 / 3.7;
-  max-height: calc(100svh - var(--chrome-top) - 300px);
+  aspect-ratio: 2 / 1;
+  max-height: 280px;
   min-height: 220px;
   margin-inline: auto;
 }
@@ -83,10 +84,10 @@
 
 .stage__mascot {
   position: absolute;
-  left: 10%;
+  left: 26%;
   bottom: 9%;
   z-index: 1;
-  width: 50%;
+  width: 48%;
 }
 
 .mascot-body {
@@ -123,36 +124,106 @@
   opacity: 1;
 }
 
-.stage__chip {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 18px;
-  margin-top: 6px;
-  color: var(--ml-aux);
-  font-size: 0.88rem;
+.stage__wave {
+  position: absolute;
+  inset: 24% 0 auto;
+  width: 100%;
+  height: 58%;
+  stroke: #474747;
+  stroke-width: 1.8;
+  stroke-linecap: round;
 }
 
-.stage__track b {
-  color: var(--ml-text);
-  font-weight: 500;
+.stage__actions .ml-play {
+  border-radius: var(--radius, 10px);
+  padding-inline: 18px 22px;
+  min-height: 48px;
+}
+
+.stage__deck {
+  margin: 16px auto 0;
+  max-width: 460px;
+  border-top: 1px solid var(--ml-edge);
+  padding-top: 16px;
+}
+
+.stage__transport {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.stage__track {
+  display: grid;
+  gap: 3px;
+  font-size: 0.95rem;
+  margin-right: auto;
+}
+
+.stage__track span,
+.stage__gr,
+.stage__compare b {
+  color: var(--ml-secondary);
+  font-size: 0.78rem;
+  font-weight: 400;
 }
 
 .stage__gr {
-  margin-left: auto;
   visibility: hidden;
 }
 
-/* The reduction readout appears once audio plays; its space is kept so nothing moves. */
 .stage__listen.is-playing .stage__gr {
   visibility: visible;
 }
 
-.stage__gr b {
+.stage__next {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
   color: var(--ml-text);
-  font-size: 1rem;
-  font-weight: 600;
+  border: 1px solid var(--ml-edge);
+  border-radius: 100%;
+  background: transparent;
+  cursor: pointer;
 }
+
+.stage__next:hover { border-color: var(--ml-secondary); }
+.stage__next svg { width: 19px; fill: currentColor; }
+
+.stage__compare {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  margin: 16px 0 0;
+  min-width: 0;
+  border: 1px solid var(--ml-edge);
+  border-radius: 12px;
+}
+
+.stage__compare label {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+  padding: 12px;
+  min-height: 44px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--ml-secondary);
+  cursor: pointer;
+  border-radius: 8px;
+}
+
+.stage__compare label:hover { background: var(--ml-raised); }
+.stage__compare label:has(:checked) { background: #292929; color: #fff; }
+.stage__compare label:has(:focus-visible) { outline: 2px solid var(--ml-text); }
+.stage__compare input { position: absolute; inset: 0; margin: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.ml-audio-status:empty { display: none; }
+.ml-audio-status { font-size: 0.9rem; margin: 10px 0 0; }
 
 /* Measured numbers */
 .stage__figures {
@@ -215,13 +286,14 @@
     padding-top: 12px;
   }
 
+  .stage h1 { font-size: clamp(2.2rem, 10vw, 3.6rem); }
   .stage__listen {
-    margin-top: 28px;
+    margin-top: 24px;
   }
 
   .stage__floor {
-    max-height: none;
-    max-width: 520px;
+    min-height: 0;
+    max-width: 460px;
   }
 
   .stage__figures {
@@ -253,7 +325,9 @@
     padding-left: 0;
   }
 
-  .stage__gr {
-    margin-left: 0;
-  }
+  .stage__gr { display: none; }
+  .stage__compare label { padding: 10px 8px; }
+  .stage__formats { text-wrap: balance; }
+  .stage__actions .button { padding-inline: 12px; }
+
 }
