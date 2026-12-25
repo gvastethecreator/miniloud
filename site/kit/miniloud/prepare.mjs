@@ -495,6 +495,7 @@ function prepareStage(raw) {
     ...block,
     title,
     lede: block.lede ?? "",
+    note: raw.install.available ? (block.note ?? "") : (block.previewNote ?? block.note ?? ""),
     formatsLine: (block.formats ?? []).map(esc).join(' <span aria-hidden="true">·</span> ').replace("®", "<sup>®</sup>"),
     actions: actions.map((a, i) => ({
       label: need(a, "label", `stage.actions[${i}]`),

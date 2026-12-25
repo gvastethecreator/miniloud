@@ -49,6 +49,7 @@ stage:
     - { label: Download for Windows, href: "https://github.com/gvastethecreator/miniloud/releases/latest", primary: true, icon: windows, download: true }
     - { label: See the plugin, href: "#hear" }
   note: Free for personal and commercial use.
+  previewNote: No public Windows download yet. Free for personal and commercial use.
   # The download buttons read the visitor's system; Windows is the only build today.
   download:
     other: Windows download
