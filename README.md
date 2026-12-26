@@ -40,10 +40,8 @@ plugins and app](#build-from-source). The demo plays recordings. It does not upl
 The CDJ-2000NXS does not support FLAC. The CDJ-2000NXS2 and XDJ-1000MK2 do; the latter supports FLAC/ALAC only up
 to 48 kHz / 24 bit. Keeping a USB library intact does not convert an unsupported audio format into a supported one.
 
-Current limit: the full-band synthetic stress signal can exceed the selected ceiling at 48 kHz
-by about 0.12 dB with the FIR reference and 0.29 dB with the full-band FFT reference. Two of ten
-preserved music excerpts also exceed the FFT ceiling, by about 0.001 and 0.041 dB. Check exported
-files with an independent meter when a strict ceiling is required.
+The full-band synthetic stress signal and some music excerpts can exceed the selected ceiling.
+Check exported files with an independent meter when a strict ceiling is required.
 
 ## Controls
 
@@ -118,31 +116,13 @@ format into `target/release-assets`, for a GitHub release.
 music equally loud, with the same true-peak ceiling, and the report compares distortion, true-peak
 accuracy, latency and CPU. See [bench/README.md](bench/README.md) to run it with your own music.
 
-The [12-song comparison](site/assets/data/bench.json) uses an 8× FIR meter with 0.02 dB tolerance.
-It covers a different set of inputs from the [stress tests](#what-it-does).
+The [published comparison](bench/published/report.md) covers MINILOUD, LoudMax, kHs Limiter,
+Wave Breaker and Limited-Z. See the [settings](bench/published/bench.json) and
+[per-track measurements](bench/published/bench-tracks.json). The music test uses an 8× FIR
+meter. It is separate from the [full-band stress test](#what-it-does).
 
-## Website
-
-Edit [site/site.yaml](site/site.yaml) and the templates under [site/kit](site/kit).
-Use Node.js 22.23.4 or later and the pnpm version in [site/package.json](site/package.json).
-
-```powershell
-cd site
-pnpm install --frozen-lockfile
-pnpm run build
-pnpm run preview
-```
-
-Open [the local preview](http://127.0.0.1:8767/miniloud/). Check the audio, the comparison chart
-and the links before committing the source and regenerated `docs/` together. Keep `docs/.nojekyll`
-so GitHub Pages serves `_astro/`. Leave `install.available` off until the public repository,
-installer and all five ZIP links work.
-
-GitHub Pages can serve `/docs` from `main` at `https://gvastethecreator.github.io/miniloud/`.
-Once that source is enabled, pushing changes to `main` updates Pages. No custom workflow is needed.
-The [current demo](https://miniloud.gvaste.dev/) uses a separate Cloudflare deployment at the
-domain root. Only run `pnpm run deploy` to publish there. If Pages becomes the primary site,
-update `project.url` and `project.ogImage` before rebuilding.
+Third-party names identify the products tested. Their trademarks belong to their respective
+owners. No endorsement is implied.
 
 ## License
 
@@ -152,7 +132,7 @@ The [MINILOUD License](LICENSE.md) is based on the MIT License with two added co
 - If you put its code in another work, credit the source.
 - Do not sell MINILOUD itself (the plugins, app, command line tool or installer, changed or not).
 
-Third-party components and trademarks are listed in [NOTICE.md](NOTICE.md) and [site/CREDITS.md](site/CREDITS.md).
+Third-party components and trademarks are listed in [NOTICE.md](NOTICE.md).
 
 ## Author
 

@@ -1,29 +1,42 @@
 # Copy to bench/limiters.local.toml (git-ignored) to compare MINILOUD with third-party limiters.
-# Each [[limiter]] is one plugin. Without the file, only MINILOUD is measured.
+# These are the entries of the published comparison (bench/published/), with their install paths.
+# Get each plugin from its maker; none of them is distributed here.
 #
-# name       Neutral label shown in reports, result files and the website. Use "Reference A", "Reference B", ...
-#            rather than the plugin's own name.
+# name       The product's own name, as reports and published results use it.
 # path       VST3 file, or bundle folder, or a list of candidates (the first that exists wins).
 #            Relative paths start at the repository root; `vendor/` is git-ignored.
 # drive      [parameter, sign]. sign -1: the parameter is a threshold (drive = -threshold).
 # ceiling    Parameters set to the ceiling.
 # true_peak  Parameter switched on for true-peak limiting (optional).
 # fixed      Parameters pinned to plain values for a fair comparison (optional; switches are 0 / 1).
-# free       false: free-to-use plugins only appear in the public report (--public). Default true.
+# free       false: left out of the public report (--public). Default true.
 #
 # Find parameter names with: python -m mlbench.probe PATH
 
 [[limiter]]
-name = "Reference A"
-path = ["D:/plugins/Example Limiter.vst3", "vendor/Example Limiter.vst3"]
-drive = ["threshold_db", -1]
+name = "LoudMax"
+path = ['C:\Program Files\Common Files\VST3\LoudMax.vst3', "vendor/LoudMax.vst3"]
+drive = ["thresh_db", -1]
 ceiling = ["output_db"]
-true_peak = "true_peak_detection"
-fixed = { stereo_link = 0 }
+true_peak = "isp_detection"
+fixed = { fader_link = 0 }
 
 [[limiter]]
-name = "Reference B"
-path = "D:/plugins/Other Limiter.vst3"
+name = "kHs Limiter"
+path = 'C:\Program Files\Common Files\VST3\kiloHearts\kHs Limiter.vst3'
 drive = ["input_gain", 1]
-ceiling = ["ceiling_db"]
-free = false
+ceiling = ["threshold"]
+
+[[limiter]]
+name = "Wave Breaker"
+path = 'C:\Program Files\Common Files\VST3\WaveBreaker.vst3'
+drive = ["drive_db", 1]
+ceiling = ["threshold_db", "normalize_db"]
+
+[[limiter]]
+name = "Limited-Z"
+path = 'C:\Program Files\Common Files\VST3\LimitedZ_v2_x64.vst3'
+# The free build applies this selector; its paid continuous control can echo host writes without applying them.
+drive = ["amount", 1]
+ceiling = ["margin_setting"]
+true_peak = "isp_protect"

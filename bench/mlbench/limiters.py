@@ -1,13 +1,13 @@
 """The limiters the bench compares, and how each one's controls map to the common settings.
 
 MINILOUD is defined here. Every other limiter is a third-party plugin and comes from the optional,
-git-ignored file `bench/limiters.local.toml` (format: `bench/limiters.local.toml.example`). Reports,
-result files and the website show each of them under the neutral label set in that file
-("Reference A" and so on), never under the plugin's own name. Without the file, only MINILOUD is
-measured. Limiters whose plugin file is missing are skipped.
+git-ignored file `bench/limiters.local.toml` (format: `bench/limiters.local.toml.example`). Reports
+and result files use the name set in that file; published results use each product's own name, maker
+and version. Without the file, only MINILOUD is measured. Limiters whose plugin file is missing are
+skipped.
 
-Every limiter runs with its maker's defaults except for three settings: drive (dB into the limiter),
-ceiling (dB) and true-peak limiting where the limiter has it.
+The bench adjusts drive (dB into the limiter), ceiling (dB) and true-peak limiting where available.
+Any fixed controls are applied before measuring.
 
 `drive`: (parameter, sign). sign -1 means the parameter is a threshold (drive = -threshold).
 `ceiling`: parameters set to the ceiling. `true_peak`: parameter switched on, or None.

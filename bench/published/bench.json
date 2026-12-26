@@ -1,0 +1,783 @@
+{
+ "date": "2026-12-26",
+ "host": "pedalboard 0.9.26, 48 kHz stereo, block 512, Windows",
+ "material": "12 lossless tracks, one per genre folder; 30 s from 40 % into each, set to -16 LUFS before the limiter. Track names and audio are not published.",
+ "bench_version": 8,
+ "ceiling_db": -1.0,
+ "targets_lufs": [
+  -11.0,
+  -8.0
+ ],
+ "tracks": 12,
+ "limiters": [
+  "MINILOUD",
+  "LoudMax",
+  "kHs Limiter",
+  "Wave Breaker",
+  "Limited-Z"
+ ],
+ "ours": "MINILOUD",
+ "rows": [
+  {
+   "section": "Music, 12 tracks, equal loudness -11 LUFS",
+   "metric": "tracks the limiter cannot make that loud",
+   "values": {
+    "MINILOUD": 0,
+    "LoudMax": 0,
+    "kHs Limiter": 0,
+    "Wave Breaker": 0,
+    "Limited-Z": 0
+   },
+   "lower_is_better": true,
+   "best": [
+    "Limited-Z",
+    "LoudMax",
+    "MINILOUD",
+    "Wave Breaker",
+    "kHs Limiter"
+   ]
+  },
+  {
+   "section": "Music, 12 tracks, equal loudness -11 LUFS",
+   "metric": "audible distortion (noise-to-mask ratio), mean over the 8 tracks every limiter reaches within the ceiling (dB)",
+   "values": {
+    "MINILOUD": -49.3,
+    "LoudMax": -45.36,
+    "kHs Limiter": -41.87,
+    "Wave Breaker": -45.22,
+    "Limited-Z": -20.56
+   },
+   "lower_is_better": true,
+   "best": [
+    "MINILOUD"
+   ]
+  },
+  {
+   "section": "Music, 12 tracks, equal loudness -11 LUFS",
+   "metric": "modulation distortion, power mean over the 8 tracks every limiter reaches within the ceiling (dB)",
+   "values": {
+    "MINILOUD": -58.95,
+    "LoudMax": -56.69,
+    "kHs Limiter": -54.16,
+    "Wave Breaker": -48.97,
+    "Limited-Z": -26.1
+   },
+   "lower_is_better": true,
+   "best": [
+    "MINILOUD"
+   ]
+  },
+  {
+   "section": "Music, 12 tracks, equal loudness -11 LUFS",
+   "metric": "50 ms envelope gain span, mean over eligible common tracks (dB; information)",
+   "values": {
+    "MINILOUD": 0.002,
+    "LoudMax": 0.005,
+    "kHs Limiter": 0.034,
+    "Wave Breaker": 0.021,
+    "Limited-Z": 0.441
+   },
+   "lower_is_better": null,
+   "best": []
+  },
+  {
+   "section": "Music, 12 tracks, equal loudness -11 LUFS",
+   "metric": "50 ms stereo balance error, mean over eligible common tracks (dB; information)",
+   "values": {
+    "MINILOUD": 0.002,
+    "LoudMax": 0.002,
+    "kHs Limiter": 0.001,
+    "Wave Breaker": 0.004,
+    "Limited-Z": 0.045
+   },
+   "lower_is_better": null,
+   "best": []
+  },
+  {
+   "section": "Music, 12 tracks, equal loudness -11 LUFS",
+   "metric": "tracks over the ceiling as set",
+   "values": {
+    "MINILOUD": 0,
+    "LoudMax": 0,
+    "kHs Limiter": 6,
+    "Wave Breaker": 5,
+    "Limited-Z": 4
+   },
+   "lower_is_better": true,
+   "best": [
+    "LoudMax",
+    "MINILOUD"
+   ]
+  },
+  {
+   "section": "Music, 12 tracks, equal loudness -11 LUFS",
+   "metric": "tracks still over the ceiling after adjustment",
+   "values": {
+    "MINILOUD": 0,
+    "LoudMax": 0,
+    "kHs Limiter": 0,
+    "Wave Breaker": 0,
+    "Limited-Z": 4
+   },
+   "lower_is_better": true,
+   "best": [
+    "LoudMax",
+    "MINILOUD",
+    "Wave Breaker",
+    "kHs Limiter"
+   ]
+  },
+  {
+   "section": "Music, 12 tracks, equal loudness -11 LUFS",
+   "metric": "worst true peak over the ceiling as set (dB)",
+   "values": {
+    "MINILOUD": -0.041,
+    "LoudMax": 0.004,
+    "kHs Limiter": 0.506,
+    "Wave Breaker": 0.102,
+    "Limited-Z": 0.164
+   },
+   "lower_is_better": true,
+   "best": [
+    "LoudMax",
+    "MINILOUD"
+   ]
+  },
+  {
+   "section": "Music, 12 tracks, equal loudness -11 LUFS",
+   "metric": "lowest requested ceiling after adjustment (dB)",
+   "values": {
+    "MINILOUD": -1.0,
+    "LoudMax": -1.0,
+    "kHs Limiter": -1.79,
+    "Wave Breaker": -1.11,
+    "Limited-Z": -1.0
+   },
+   "lower_is_better": null,
+   "best": []
+  },
+  {
+   "section": "Music, 12 tracks, equal loudness -8 LUFS",
+   "metric": "tracks the limiter cannot make that loud",
+   "values": {
+    "MINILOUD": 0,
+    "LoudMax": 6,
+    "kHs Limiter": 6,
+    "Wave Breaker": 3,
+    "Limited-Z": 0
+   },
+   "lower_is_better": true,
+   "best": [
+    "Limited-Z",
+    "MINILOUD"
+   ]
+  },
+  {
+   "section": "Music, 12 tracks, equal loudness -8 LUFS",
+   "metric": "audible distortion (noise-to-mask ratio), mean over the 0 tracks every limiter reaches within the ceiling (dB)",
+   "values": {
+    "MINILOUD": null,
+    "LoudMax": null,
+    "kHs Limiter": null,
+    "Wave Breaker": null,
+    "Limited-Z": null
+   },
+   "lower_is_better": true,
+   "best": []
+  },
+  {
+   "section": "Music, 12 tracks, equal loudness -8 LUFS",
+   "metric": "modulation distortion, power mean over the 0 tracks every limiter reaches within the ceiling (dB)",
+   "values": {
+    "MINILOUD": null,
+    "LoudMax": null,
+    "kHs Limiter": null,
+    "Wave Breaker": null,
+    "Limited-Z": null
+   },
+   "lower_is_better": true,
+   "best": []
+  },
+  {
+   "section": "Music, 12 tracks, equal loudness -8 LUFS",
+   "metric": "50 ms envelope gain span, mean over eligible common tracks (dB; information)",
+   "values": {
+    "MINILOUD": null,
+    "LoudMax": null,
+    "kHs Limiter": null,
+    "Wave Breaker": null,
+    "Limited-Z": null
+   },
+   "lower_is_better": null,
+   "best": []
+  },
+  {
+   "section": "Music, 12 tracks, equal loudness -8 LUFS",
+   "metric": "50 ms stereo balance error, mean over eligible common tracks (dB; information)",
+   "values": {
+    "MINILOUD": null,
+    "LoudMax": null,
+    "kHs Limiter": null,
+    "Wave Breaker": null,
+    "Limited-Z": null
+   },
+   "lower_is_better": null,
+   "best": []
+  },
+  {
+   "section": "Music, 12 tracks, equal loudness -8 LUFS",
+   "metric": "tracks over the ceiling as set",
+   "values": {
+    "MINILOUD": 0,
+    "LoudMax": 3,
+    "kHs Limiter": 11,
+    "Wave Breaker": 10,
+    "Limited-Z": 12
+   },
+   "lower_is_better": true,
+   "best": [
+    "MINILOUD"
+   ]
+  },
+  {
+   "section": "Music, 12 tracks, equal loudness -8 LUFS",
+   "metric": "tracks still over the ceiling after adjustment",
+   "values": {
+    "MINILOUD": 0,
+    "LoudMax": 0,
+    "kHs Limiter": 1,
+    "Wave Breaker": 0,
+    "Limited-Z": 12
+   },
+   "lower_is_better": true,
+   "best": [
+    "LoudMax",
+    "MINILOUD",
+    "Wave Breaker"
+   ]
+  },
+  {
+   "section": "Music, 12 tracks, equal loudness -8 LUFS",
+   "metric": "worst true peak over the ceiling as set (dB)",
+   "values": {
+    "MINILOUD": -0.029,
+    "LoudMax": 0.035,
+    "kHs Limiter": 1.567,
+    "Wave Breaker": 0.116,
+    "Limited-Z": 0.372
+   },
+   "lower_is_better": true,
+   "best": [
+    "MINILOUD"
+   ]
+  },
+  {
+   "section": "Music, 12 tracks, equal loudness -8 LUFS",
+   "metric": "lowest requested ceiling after adjustment (dB)",
+   "values": {
+    "MINILOUD": -1.0,
+    "LoudMax": -1.09,
+    "kHs Limiter": -2.58,
+    "Wave Breaker": -1.13,
+    "Limited-Z": -1.0
+   },
+   "lower_is_better": null,
+   "best": []
+  },
+  {
+   "section": "Synthetic program, equal loudness",
+   "metric": "-11 LUFS audible distortion, noise-to-mask ratio (dB)",
+   "values": {
+    "MINILOUD": -6.7,
+    "LoudMax": -5.2,
+    "kHs Limiter": -9.3,
+    "Wave Breaker": -11.5,
+    "Limited-Z": "not reached"
+   },
+   "lower_is_better": true,
+   "best": [
+    "Wave Breaker"
+   ]
+  },
+  {
+   "section": "Synthetic program, equal loudness",
+   "metric": "-11 LUFS modulation distortion (dB)",
+   "values": {
+    "MINILOUD": -21.4,
+    "LoudMax": -20.6,
+    "kHs Limiter": -20.5,
+    "Wave Breaker": -20.8,
+    "Limited-Z": "not reached"
+   },
+   "lower_is_better": true,
+   "best": [
+    "MINILOUD"
+   ]
+  },
+  {
+   "section": "Synthetic program, equal loudness",
+   "metric": "-11 LUFS true peak over the ceiling as set (dB)",
+   "values": {
+    "MINILOUD": 0.151,
+    "LoudMax": 0.272,
+    "kHs Limiter": 0.852,
+    "Wave Breaker": 0.096,
+    "Limited-Z": 0.327
+   },
+   "lower_is_better": true,
+   "best": [
+    "Wave Breaker"
+   ]
+  },
+  {
+   "section": "Synthetic program, equal loudness",
+   "metric": "-8 LUFS audible distortion, noise-to-mask ratio (dB)",
+   "values": {
+    "MINILOUD": -0.1,
+    "LoudMax": "not reached",
+    "kHs Limiter": "not reached",
+    "Wave Breaker": "not reached",
+    "Limited-Z": "not reached"
+   },
+   "lower_is_better": true,
+   "best": [
+    "MINILOUD"
+   ]
+  },
+  {
+   "section": "Synthetic program, equal loudness",
+   "metric": "-8 LUFS modulation distortion (dB)",
+   "values": {
+    "MINILOUD": -16.9,
+    "LoudMax": "not reached",
+    "kHs Limiter": "not reached",
+    "Wave Breaker": "not reached",
+    "Limited-Z": "not reached"
+   },
+   "lower_is_better": true,
+   "best": [
+    "MINILOUD"
+   ]
+  },
+  {
+   "section": "Synthetic program, equal loudness",
+   "metric": "-8 LUFS true peak over the ceiling as set (dB)",
+   "values": {
+    "MINILOUD": 0.157,
+    "LoudMax": 0.28,
+    "kHs Limiter": 1.025,
+    "Wave Breaker": 0.129,
+    "Limited-Z": 0.478
+   },
+   "lower_is_better": true,
+   "best": [
+    "Wave Breaker"
+   ]
+  },
+  {
+   "section": "Dense multitone, equal RMS",
+   "metric": "-10.5 dBFS RMS: TD+N (dB)",
+   "values": {
+    "MINILOUD": -32.7,
+    "LoudMax": -30.8,
+    "kHs Limiter": -24.7,
+    "Wave Breaker": -22.5,
+    "Limited-Z": -38.0
+   },
+   "lower_is_better": true,
+   "best": [
+    "Limited-Z"
+   ]
+  },
+  {
+   "section": "Dense multitone, equal RMS",
+   "metric": "-9.5 dBFS RMS: TD+N (dB)",
+   "values": {
+    "MINILOUD": -26.5,
+    "LoudMax": "not reached",
+    "kHs Limiter": "not reached",
+    "Wave Breaker": "not reached",
+    "Limited-Z": -23.3
+   },
+   "lower_is_better": true,
+   "best": [
+    "MINILOUD"
+   ]
+  },
+  {
+   "section": "Steady sines, fixed drive",
+   "metric": "THD+N 50Hz@6dB (dB)",
+   "values": {
+    "MINILOUD": -145.8,
+    "LoudMax": -48.2,
+    "kHs Limiter": -36.4,
+    "Wave Breaker": -59.4,
+    "Limited-Z": -17.2
+   },
+   "lower_is_better": true,
+   "best": [
+    "MINILOUD"
+   ]
+  },
+  {
+   "section": "Steady sines, fixed drive",
+   "metric": "THD+N 1000Hz@6dB (dB)",
+   "values": {
+    "MINILOUD": -145.6,
+    "LoudMax": -107.8,
+    "kHs Limiter": -144.8,
+    "Wave Breaker": -148.2,
+    "Limited-Z": -15.7
+   },
+   "lower_is_better": true,
+   "best": [
+    "LoudMax",
+    "MINILOUD",
+    "Wave Breaker",
+    "kHs Limiter"
+   ]
+  },
+  {
+   "section": "Steady sines, fixed drive",
+   "metric": "THD+N 10000Hz@6dB (dB)",
+   "values": {
+    "MINILOUD": -147.8,
+    "LoudMax": -112.7,
+    "kHs Limiter": -147.5,
+    "Wave Breaker": -148.4,
+    "Limited-Z": -14.4
+   },
+   "lower_is_better": true,
+   "best": [
+    "LoudMax",
+    "MINILOUD",
+    "Wave Breaker",
+    "kHs Limiter"
+   ]
+  },
+  {
+   "section": "Steady sines, fixed drive",
+   "metric": "THD+N 50Hz@12dB (dB)",
+   "values": {
+    "MINILOUD": -145.9,
+    "LoudMax": -48.2,
+    "kHs Limiter": -35.8,
+    "Wave Breaker": -59.4,
+    "Limited-Z": -17.3
+   },
+   "lower_is_better": true,
+   "best": [
+    "MINILOUD"
+   ]
+  },
+  {
+   "section": "Steady sines, fixed drive",
+   "metric": "THD+N 1000Hz@12dB (dB)",
+   "values": {
+    "MINILOUD": -145.8,
+    "LoudMax": -107.9,
+    "kHs Limiter": -147.1,
+    "Wave Breaker": -148.2,
+    "Limited-Z": -14.8
+   },
+   "lower_is_better": true,
+   "best": [
+    "LoudMax",
+    "MINILOUD",
+    "Wave Breaker",
+    "kHs Limiter"
+   ]
+  },
+  {
+   "section": "Steady sines, fixed drive",
+   "metric": "THD+N 10000Hz@12dB (dB)",
+   "values": {
+    "MINILOUD": -147.8,
+    "LoudMax": -112.7,
+    "kHs Limiter": -147.7,
+    "Wave Breaker": -148.4,
+    "Limited-Z": -13.1
+   },
+   "lower_is_better": true,
+   "best": [
+    "LoudMax",
+    "MINILOUD",
+    "Wave Breaker",
+    "kHs Limiter"
+   ]
+  },
+  {
+   "section": "Steady sines, fixed drive",
+   "metric": "SMPTE IMD 6dB (dB)",
+   "values": {
+    "MINILOUD": -162.8,
+    "LoudMax": -50.7,
+    "kHs Limiter": -37.8,
+    "Wave Breaker": -83.2,
+    "Limited-Z": -7.8
+   },
+   "lower_is_better": true,
+   "best": [
+    "MINILOUD"
+   ]
+  },
+  {
+   "section": "Steady sines, fixed drive",
+   "metric": "SMPTE IMD 12dB (dB)",
+   "values": {
+    "MINILOUD": -157.0,
+    "LoudMax": -50.7,
+    "kHs Limiter": -37.7,
+    "Wave Breaker": -83.2,
+    "Limited-Z": -6.9
+   },
+   "lower_is_better": true,
+   "best": [
+    "MINILOUD"
+   ]
+  },
+  {
+   "section": "True peak",
+   "metric": "fs/4 inter-sample sine over the ceiling (dB)",
+   "values": {
+    "MINILOUD": -0.049,
+    "LoudMax": -0.289,
+    "kHs Limiter": 3.1,
+    "Wave Breaker": 0.005,
+    "Limited-Z": 0.011
+   },
+   "lower_is_better": true,
+   "best": [
+    "Limited-Z",
+    "LoudMax",
+    "MINILOUD",
+    "Wave Breaker"
+   ]
+  },
+  {
+   "section": "Envelope (information)",
+   "metric": "release to 1 dB after a 5ms burst (ms)",
+   "values": {
+    "MINILOUD": 5.2,
+    "LoudMax": 658.9,
+    "kHs Limiter": 106.0,
+    "Wave Breaker": 93.3,
+    "Limited-Z": 73.2
+   },
+   "lower_is_better": null,
+   "best": []
+  },
+  {
+   "section": "Envelope (information)",
+   "metric": "release to 1 dB after a 50ms burst (ms)",
+   "values": {
+    "MINILOUD": 6.1,
+    "LoudMax": 856.1,
+    "kHs Limiter": 106.2,
+    "Wave Breaker": 93.3,
+    "Limited-Z": 72.1
+   },
+   "lower_is_better": null,
+   "best": []
+  },
+  {
+   "section": "Envelope (information)",
+   "metric": "release to 1 dB after a 500ms burst (ms)",
+   "values": {
+    "MINILOUD": 7.0,
+    "LoudMax": 979.1,
+    "kHs Limiter": 107.1,
+    "Wave Breaker": 94.1,
+    "Limited-Z": 73.1
+   },
+   "lower_is_better": null,
+   "best": []
+  },
+  {
+   "section": "Performance",
+   "metric": "reported latency (ms)",
+   "values": {
+    "MINILOUD": 1.292,
+    "LoudMax": 1.375,
+    "kHs Limiter": 1.979,
+    "Wave Breaker": 12.688,
+    "Limited-Z": 8.354
+   },
+   "lower_is_better": true,
+   "best": [
+    "MINILOUD"
+   ]
+  },
+  {
+   "section": "Performance",
+   "metric": "real-time factor, audio-thread CPU (x)",
+   "values": {
+    "MINILOUD": 1024.0,
+    "LoudMax": 495.5,
+    "kHs Limiter": 313.5,
+    "Wave Breaker": 36.7,
+    "Limited-Z": 17.0
+   },
+   "lower_is_better": false,
+   "best": [
+    "MINILOUD"
+   ]
+  }
+ ],
+ "wins": {
+  "MINILOUD": 25,
+  "LoudMax": 10,
+  "kHs Limiter": 6,
+  "Wave Breaker": 11,
+  "Limited-Z": 4
+ },
+ "plugins": [
+  {
+   "name": "MINILOUD",
+   "host_name": "MINILOUD",
+   "maker": "GVASTE",
+   "version": "0.1.0",
+   "format": "VST3",
+   "sha256": "fe9d131261b52d4b6b7ecb1c8858ed386ed7b18fbcb6ef75cb8ada8453d8d0cb",
+   "set": {
+    "drive": "threshold_db",
+    "sign": -1,
+    "ceiling": [
+     "output_db"
+    ],
+    "true_peak": "true_peak",
+    "fixed": {}
+   },
+   "defaults": {
+    "threshold_db": "0.00",
+    "output_db": "-1.00",
+    "release_ms": "2.0",
+    "lookahead_ms": "0.75",
+    "true_peak": "On",
+    "adaptive_release": "On",
+    "max_reduction_db": "Off",
+    "bypass": "Off"
+   }
+  },
+  {
+   "name": "LoudMax",
+   "host_name": "LoudMax",
+   "maker": "Thomas Mundt",
+   "version": "1.47.0.1",
+   "format": "VST3",
+   "sha256": "205c0da2146193e4a9410cbbc84b204395f6254cc07e54c79762b5ab4a25b3e5",
+   "set": {
+    "drive": "thresh_db",
+    "sign": -1,
+    "ceiling": [
+     "output_db"
+    ],
+    "true_peak": "isp_detection",
+    "fixed": {
+     "fader_link": 0
+    }
+   },
+   "defaults": {
+    "thresh_db": "0.0",
+    "output_db": "0.0",
+    "fader_link": "Off",
+    "isp_detection": "Off",
+    "large_gui": "Off",
+    "bypass": "Off"
+   }
+  },
+  {
+   "name": "kHs Limiter",
+   "host_name": "kHs Limiter",
+   "maker": "Kilohearts",
+   "version": "2.4.6",
+   "format": "VST3",
+   "sha256": "eb19a4bca2adc38d03255ebcc67c9f4ad52236b8fae347b115d640c6473619cb",
+   "set": {
+    "drive": "input_gain",
+    "sign": 1,
+    "ceiling": [
+     "threshold"
+    ],
+    "true_peak": null,
+    "fixed": {}
+   },
+   "defaults": {
+    "bypass": "Off",
+    "input_gain": "+0.00\u202fdB",
+    "output_gain": "+0.00\u202fdB",
+    "threshold": "+0.00\u202fdB",
+    "release": "23.0\u202fms",
+    "midi": ""
+   }
+  },
+  {
+   "name": "Wave Breaker",
+   "host_name": "Wave Breaker",
+   "maker": "Press Play",
+   "version": "2.1.0",
+   "format": "VST3",
+   "sha256": "0dcc98acb3d138f7bbe5e8536f98e9140c545c1a3a4da35a85f6a9f0019d142a",
+   "set": {
+    "drive": "drive_db",
+    "sign": 1,
+    "ceiling": [
+     "threshold_db",
+     "normalize_db"
+    ],
+    "true_peak": null,
+    "fixed": {}
+   },
+   "defaults": {
+    "bypass": "off",
+    "drive_db": "0.00",
+    "threshold_db": "-1.00",
+    "normalize_db": "-1.00",
+    "compensate_db": "0.00",
+    "cl1_preserve": "50.0",
+    "cl1_saturate": "0.0",
+    "pm_sensitivity": "80.0",
+    "cx_knee_db": "3.00",
+    "cx_envelope": "0.0"
+   }
+  },
+  {
+   "name": "Limited-Z",
+   "host_name": "Limited-Z_v2",
+   "maker": "LVC-Audio",
+   "version": "2.1.11",
+   "format": "VST3",
+   "sha256": "1690571157b74f49ced0068bba44a574e3453a9c1472a1918f57d079882d2bc6",
+   "set": {
+    "drive": "amount",
+    "sign": 1,
+    "ceiling": [
+     "margin_setting"
+    ],
+    "true_peak": "isp_protect",
+    "fixed": {}
+   },
+   "defaults": {
+    "preset": "0",
+    "bypass": "0",
+    "input_trim_db": "0.0",
+    "amount": "0.00",
+    "margin_level_db": "-0.50",
+    "margin_setting": "-0.5dB",
+    "meter_type": "0",
+    "meter_view": "0",
+    "auto_gain_compare": "off",
+    "history_sec": "30.0",
+    "db_scale_db": "-24",
+    "oversample_mode": "OFF",
+    "oversample_rate": "0",
+    "isp_protect": "off",
+    "show_input_wave": "on",
+    "show_output_wave": "on",
+    "limiter": "0",
+    "limit_character": "50.0",
+    "transient_character": "50.0"
+   }
+  }
+ ]
+}

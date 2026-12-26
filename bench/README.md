@@ -2,18 +2,21 @@
 
 Measures MINILOUD and other limiter plugins the same way, so no limiter is the reference.
 
-The other limiters are free plugins, shown under neutral labels ("Reference A" and so on). Their
-names and plugin paths stay in a local, git-ignored file (see "Run it").
+The published comparison is in [published/](published/): the report, the data behind the
+[website](https://miniloud.gvaste.dev/), and each product's name, maker, version and settings. It covers
+LoudMax, kHs Limiter, Wave Breaker and Limited-Z, all free to download. Their plugin files are not part
+of this repository. Those names are trademarks of their owners and are used only to identify what was
+measured; no endorsement is implied.
 
 ## What it measures
 
 - **Music at equal loudness.** Each limiter gets the drive that brings each track to -11 and to -8 LUFS
   integrated, with a -1 dBTP ceiling and true-peak limiting on where the limiter has it. If a limiter lets
-  the true peak go over -1 dBTP, its ceiling setting is lowered until it does not (as an engineer would set it)
-  and distortion is measured there. The overshoot before that is reported too ("as set").
+  the true peak exceed the ceiling by more than 0.02 dB, the bench lowers the ceiling up to three times
+  and matches loudness again. Music distortion is scored only within 0.05 LU and the peak tolerance. The overshoot before that is reported too ("as set").
 - **Modulation distortion.** What is left of the output after removing a gain that changes slower than
   20 Hz. A limiter is ideally a slowly changing gain; everything faster spreads the spectrum. Lower is cleaner.
-  The music rows use the power mean over the tracks every limiter can make that loud.
+  The music rows use the power mean over the tracks every limiter reaches within both tolerances.
 - **Synthetic signals.** A drum-and-bass program, a dense 31-tone multitone at equal RMS (TD+N), steady sines
   (THD+N at 50 Hz, 1 kHz and 10 kHz), SMPTE IMD, and an inter-sample-peak sine at fs/4.
 - **Release** after short and long bursts (for information), **latency** and **CPU** (audio-thread time in the
@@ -28,18 +31,13 @@ names and plugin paths stay in a local, git-ignored file (see "Run it").
 True peak is estimated with an 8x long-FIR reference meter (1025 taps). Both reference
 meters refine every local magnitude maximum with a parabolic fit and retain the
 original sample peaks and the reconstruction boundaries. Every limiter runs with
-its maker's defaults except drive, ceiling and true-peak limiting.
+its starting settings except drive, ceiling, true-peak limiting where available and LoudMax’s fader link (off).
 
 The comparison host returns an aligned window with the same length as its input.
 A filter can produce audio after that window. Measuring its zero-extended edges
-does not measure that omitted plugin output. The current private comparison keeps
-that scoring window and audits a separate render with two seconds of trailing input
-silence and the complete returned buffer. Those FFT lengths are different; their
-peak readings must remain separate. A quiet final window does not prove an infinite
-tail bound. The completed private version-8 campaign audits those captured
-buffers; it does not establish an infinite-tail bound or general host qualification.
+does not measure that omitted plugin output. The published results describe only that aligned window.
 
-Reference D uses the free build's discrete ceiling selector:
+Limited-Z uses the free build's discrete ceiling selector:
 -0.1, -0.5 or -1 dB. Its continuous control can report host writes without applying
 them to audio, and the maker sells that control as a paid feature.
 The selector cannot lower the ceiling below -1 dB; failure to meet the target
@@ -55,14 +53,10 @@ stress. With `--music`, the music checks decide the rate and mono results; synth
 reported separately. The scored comparison and its existing caches still use the FIR reference;
 a pass there does not establish compliance with the additional FFT check.
 
-Without music, MINILOUD 0.1.0 exceeds the ceiling on the full-band synthetic signal at
-44.1, 48, 96 and 192 kHz, in mono and at +40 dB input. The largest excess measured on
-Windows was 0.624 dB on the FFT meter at +40 dB input. The command exits with a failure
-when any check misses its limit.
+The synthetic signal and some music excerpts can exceed the ceiling. The command
+exits with a failure when any check misses its limit.
 
-FFT interpolation assumes a periodic signal, so padding separates its end and start; it does not
-prove the limit of an infinitely extended reconstruction. The two newly failing music outputs were
-checked at 8x, 16x and 32x and with longer padding. Their excesses remained near 0.001 and 0.041 dB.
+FFT interpolation assumes a periodic signal. Padding separates its end and start.
 This is an independent numerical check, not ITU meter certification. See the
 [SciPy reconstruction method](https://docs.scipy.org/doc/scipy/reference/generated/scipy.signal.resample.html)
 and [ITU-R BS.1770-5, Annex 2](https://www.itu.int/dms_pubrec/itu-r/rec/bs/R-REC-BS.1770-5-202311-I!!PDF-E.pdf).
@@ -89,7 +83,7 @@ the comparison runner from reusing those earlier caches.
 A refreshed comparison must repeat ceiling and drive selection and scoring:
 replacing only the peak column does not update eligibility or rankings.
 
-Version 8 corrects numeric discrete controls and the free ceiling map of Reference D.
+Version 8 corrects numeric discrete controls and the free ceiling map of Limited-Z.
 It also identifies cached plugin and input contents by SHA-256 and includes the
 control mappings in the key. Continuous controls keep the version-6 display-interval
 centering; JUCE's `INT_MAX` step count denotes a continuous control even when its
@@ -107,7 +101,26 @@ See the measurement-gate definition in [EBU Tech 3341, section 2.3](https://tech
 
 Requires Python 3.12+. To compare with other limiters, copy `limiters.local.toml.example` to
 `limiters.local.toml` (git-ignored) and list the plugins there; without it only MINILOUD is measured, and
-listed plugins that are not installed are skipped.
+missing plugins are skipped in local reports. Use the example entries in order for publication.
+Point them to your installed VST3s.
+For publication, run the command below with `--public --refresh` to replace
+`published/` using fresh measurements. Commit those files together before syncing the website.
+
+- `report.md` lists the results, date, host and product versions.
+- `bench.json` records the same rows, plugin identities, binary hashes, starting settings
+  and control mappings. The drive parameter receives drive times its sign.
+- `bench-tracks.json` lists songs in selection order without paths, titles or audio.
+  Each entry gives the original peak relative to the ceiling, then the final requested drive
+  and ceiling in dB (rounded), measured LUFS, compliance and distortion. The bench tries
+  at most three ceiling trims after the initial pass. Requested values can be quantized by the plugin.
+
+For CPU, the bench times all plugins in three rounds at +6 dB drive and −1 dB ceiling,
+using the median audio-thread speed. Background threads are excluded. Timing varies by machine.
+The December 2026 run logged connection warnings when loading kHs Limiter and OpenSSL
+errors while processing with Wave Breaker. Both processed audio and passed the control map
+check. Logging may affect timing, so treat speed as specific to this host and session.
+The multitone, sine, IMD and release tests request a 0 dB ceiling with true-peak mode off.
+The inter-sample test requests +6 dB drive with true-peak limiting on where available.
 
 ```
 python -m venv bench\.venv
@@ -118,11 +131,12 @@ cd bench
 ```
 
 `--music` takes one lossless track per subfolder (genre), 30 s from 40 % into the track, normalized to -16 LUFS.
-Without it, only the synthetic rows are measured. `--public` lists only free limiters. The report is written to
-`results/report.md` and `results/report.json`. Results of other limiters are cached in `results/limiters/` while
+Without it, only the synthetic rows are measured. `--public` requires music and the complete free comparison set.
+The report is written to `results/report.md` and `results/report.json` (`report-public.*` with `--public`).
+Results of other limiters are cached in `results/limiters/` for the day while
 input and plugin SHA-256 hashes, targets and control mappings stay the same; MINILOUD is measured on every run.
 Older cache identities do not match this schema. Archived reports remain unchanged;
-the corrected Reference D mapping requires new renders before a current comparison.
+results measured with other versions or mappings are not comparable.
 
 Other tools:
 
